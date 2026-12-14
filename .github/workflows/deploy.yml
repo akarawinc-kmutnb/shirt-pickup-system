@@ -26,9 +26,9 @@ jobs:
           node-version: "20"
           cache: "npm"
       - name: Install dependencies
-        run: npm install
+        run: rm -rf node_modules && npm install
       - name: Build with Vite
-        run: npm run build
+        run: npx vite build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

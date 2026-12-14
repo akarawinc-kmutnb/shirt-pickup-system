@@ -10,6 +10,7 @@ import ScannerView from './components/scanner/ScannerView';
 import StudentResultModal from './components/scanner/StudentResultModal';
 import DashboardView from './components/dashboard/DashboardView';
 import DailySettingsView from './components/settings/DailySettingsView';
+import RoleManagementView from './components/settings/RoleManagementView';
 
 export default function App() {
   const [currentStaff, setCurrentStaff] = useState(() => AuthService.getCurrentStaff());
@@ -17,6 +18,14 @@ export default function App() {
   const [toasts, setToasts] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [showResetModal, setShowResetModal] = useState(false);
+
+  const isAdmin = currentStaff?.role === 'admin';
+
+  useEffect(() => {
+    if (!isAdmin && (activeView === 'settings' || activeView === 'roles')) {
+      setActiveView('scanner');
+    }
+  }, [isAdmin, activeView]);
 
   const [students, setStudents] = useState(() => {
     try {
@@ -39,7 +48,7 @@ export default function App() {
   const [distributionSettings, setDistributionSettings] = useState(() => {
     const depts = [...new Set(DEFAULT_STUDENTS.map((s) => s.department))];
     const majors = [...new Set(DEFAULT_STUDENTS.map((s) => s.major))];
-    let parsed = { departments: {}, majors: {} };
+    let parsed = { backorderPickupEnabled: true, departments: {}, majors: {} };
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.DISTRIBUTION_SETTINGS);
       if (saved) parsed = JSON.parse(saved) || parsed;
@@ -48,7 +57,11 @@ export default function App() {
     depts.forEach((d) => { nextDepts[d] = typeof parsed.departments?.[d] === 'boolean' ? parsed.departments[d] : true; });
     const nextMajors = {};
     majors.forEach((m) => { nextMajors[m] = typeof parsed.majors?.[m] === 'boolean' ? parsed.majors[m] : true; });
-    return { departments: nextDepts, majors: nextMajors };
+    return {
+      backorderPickupEnabled: typeof parsed.backorderPickupEnabled === 'boolean' ? parsed.backorderPickupEnabled : true,
+      departments: nextDepts,
+      majors: nextMajors
+    };
   });
 
   useEffect(() => {
@@ -71,18 +84,27 @@ export default function App() {
     }, 3200);
   }, []);
 
+  const handleSwitchView = (viewName) => {
+    if (!isAdmin && (viewName === 'settings' || viewName === 'roles')) {
+      SoundFX.playErrorBuzz();
+      notify('ขออภัย เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถเข้าถึงเมนูนี้ได้', 'error');
+      return;
+    }
+    setActiveView(viewName);
+  };
+
   const handleScanCode = (rawCode) => {
     const cleaned = String(rawCode).trim();
     const found = students.find((s) => s.studentId.toLowerCase() === cleaned.toLowerCase());
     if (!found) {
       SoundFX.playErrorBuzz();
-      notify(`❌ ไม่พบข้อมูลรหัสนักศึกษา "${cleaned}" ในระบบ`, 'error');
+      notify('❌ ไม่พบข้อมูลรหัสนักศึกษา "' + cleaned + '" ในระบบ', 'error');
       return;
     }
     setSelectedStudentId(found.studentId);
   };
 
-  const handleConfirmPickup = (studentId) => {
+  const handleConfirmPickup = (studentId, signature = '') => {
     if (!currentStaff) return;
     const target = students.find((s) => s.studentId === studentId);
     if (!target || target.originalSize === 'ยังไม่ระบุ') return;
@@ -90,12 +112,12 @@ export default function App() {
     setStudents((prev) =>
       prev.map((s) =>
         s.studentId === studentId
-          ? { ...s, status: 'picked', updatedAt: getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email }
+          ? { ...s, status: 'picked', signature, updatedAt: getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email }
           : s
       )
     );
     SoundFX.playSuccessBeep();
-    notify(`✅ ยืนยันจ่ายเสื้อไซส์ ${target.originalSize} ให้ ${target.fullName} เรียบร้อย`, 'success');
+    notify('✅ ยืนยันจ่ายเสื้อไซส์ ' + target.originalSize + ' ให้ ' + target.fullName + ' เรียบร้อย', 'success');
     setSelectedStudentId(null);
   };
 
@@ -110,46 +132,63 @@ export default function App() {
       )
     );
     SoundFX.playSuccessBeep();
-    notify(`📋 ลงทะเบียนเก็บตก (ขอไซส์ ${requestedSize}) สำหรับ ${target?.fullName} เรียบร้อย`, 'warning');
+    notify('📋 ลงทะเบียนเก็บตก (ขอไซส์ ' + requestedSize + ') สำหรับ ' + target?.fullName + ' เรียบร้อย', 'warning');
     setSelectedStudentId(null);
   };
 
-  const handleConfirmBackorderDispense = (studentId) => {
+  const handleConfirmBackorderDispense = (studentId, signature = '') => {
     if (!currentStaff) return;
     const target = students.find((s) => s.studentId === studentId);
-    const dispensedSize = target?.backorderSize || target?.originalSize;
+    const size = target?.backorderSize || target?.originalSize;
     setStudents((prev) =>
       prev.map((s) =>
         s.studentId === studentId
-          ? { ...s, status: 'picked', updatedAt: getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email }
+          ? { ...s, status: 'picked', signature, updatedAt: getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email }
           : s
       )
     );
     SoundFX.playSuccessBeep();
-    notify(`✅ จ่ายเสื้อรอบเก็บตก (ไซส์ ${dispensedSize}) ให้ ${target?.fullName} เรียบร้อย`, 'success');
+    notify('✅ จ่ายเสื้อรอบเก็บตก (ไซส์ ' + size + ') ให้ ' + target?.fullName + ' เรียบร้อย', 'success');
     setSelectedStudentId(null);
   };
 
+  const handleToggleBackorderPickup = () => {
+    if (!isAdmin) return;
+    setDistributionSettings((prev) => {
+      const nextVal = !(prev.backorderPickupEnabled !== false);
+      notify(
+        nextVal
+          ? 'เปิดให้รับเสื้อ "รอบเก็บตก" เรียบร้อยแล้ว'
+          : 'ปิดการรับเสื้อ "รอบเก็บตก" ชั่วคราว (ยังสามารถลงทะเบียนเก็บตกเพิ่มได้)',
+        nextVal ? 'success' : 'warning'
+      );
+      return { ...prev, backorderPickupEnabled: nextVal };
+    });
+  };
+
   const handleToggleGroup = (type, name) => {
+    if (!isAdmin) return;
     setDistributionSettings((prev) => {
       const key = type === 'department' ? 'departments' : 'majors';
       const nextVal = !(prev[key][name] !== false);
-      notify(`${nextVal ? 'เปิด' : 'ปิด'}การจ่ายเสื้อ${type === 'department' ? 'ภาควิชา' : 'สาขาวิชา'} "${name}" แล้ว`, nextVal ? 'success' : 'warning');
+      notify((nextVal ? 'เปิด' : 'ปิด') + 'การจ่ายเสื้อ' + (type === 'department' ? 'ภาควิชา' : 'สาขาวิชา') + ' "' + name + '" แล้ว', nextVal ? 'success' : 'warning');
       return { ...prev, [key]: { ...prev[key], [name]: nextVal } };
     });
   };
 
   const handleToggleAllGroups = (type, targetState) => {
+    if (!isAdmin) return;
     setDistributionSettings((prev) => {
       const key = type === 'department' ? 'departments' : 'majors';
       const updated = {};
       Object.keys(prev[key]).forEach((k) => { updated[k] = targetState; });
-      notify(`${targetState ? 'เปิด' : 'ปิด'}การจ่ายเสื้อทุก${type === 'department' ? 'ภาควิชา' : 'สาขาวิชา'}เรียบร้อย`, targetState ? 'success' : 'warning');
+      notify((targetState ? 'เปิด' : 'ปิด') + 'การจ่ายเสื้อทุก' + (type === 'department' ? 'ภาควิชา' : 'สาขาวิชา') + 'เรียบร้อย', targetState ? 'success' : 'warning');
       return { ...prev, [key]: updated };
     });
   };
 
   const executeResetDemoData = () => {
+    if (!isAdmin) return;
     setStudents(JSON.parse(JSON.stringify(DEFAULT_STUDENTS)));
     setInitialStock({ ...DEFAULT_INITIAL_STOCK });
     const depts = [...new Set(DEFAULT_STUDENTS.map((s) => s.department))];
@@ -158,7 +197,7 @@ export default function App() {
     depts.forEach((d) => { resetDepts[d] = true; });
     const resetMajors = {};
     majors.forEach((m) => { resetMajors[m] = true; });
-    setDistributionSettings({ departments: resetDepts, majors: resetMajors });
+    setDistributionSettings({ backorderPickupEnabled: true, departments: resetDepts, majors: resetMajors });
     setShowResetModal(false);
     SoundFX.playSuccessBeep();
     notify('รีเซ็ตข้อมูลทดสอบกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว', 'info');
@@ -168,6 +207,7 @@ export default function App() {
     AuthService.logout();
     setCurrentStaff(null);
     setSelectedStudentId(null);
+    setActiveView('scanner');
     notify('ออกจากระบบเรียบร้อยแล้ว', 'info');
   };
 
@@ -175,19 +215,20 @@ export default function App() {
   const pickedCount = students.filter((s) => s.status === 'picked').length;
   const closedGroupCount =
     Object.values(distributionSettings.departments).filter((v) => v === false).length +
-    Object.values(distributionSettings.majors).filter((v) => v === false).length;
+    Object.values(distributionSettings.majors).filter((v) => v === false).length +
+    (distributionSettings.backorderPickupEnabled === false ? 1 : 0);
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 antialiased">
       <ToastBanner toasts={toasts} />
       {!currentStaff ? (
-        <AuthGate onAuthenticated={(staff) => setCurrentStaff(staff)} onNotify={notify} />
+        <AuthGate onAuthenticated={(staff) => { setCurrentStaff(staff); setActiveView('scanner'); }} onNotify={notify} />
       ) : (
         <div className="flex flex-col min-h-screen">
           <StaffHeader
             staff={currentStaff}
             activeView={activeView}
-            onSwitchView={setActiveView}
+            onSwitchView={handleSwitchView}
             onLogout={handleLogout}
             pickedCount={pickedCount}
             totalCount={students.length}
@@ -197,13 +238,23 @@ export default function App() {
             <ScannerView students={students} onScanCode={handleScanCode} onSelectStudent={(id) => setSelectedStudentId(id)} onNotify={notify} />
           )}
           {activeView === 'dashboard' && (
-            <DashboardView students={students} initialStock={initialStock} distributionSettings={distributionSettings} onSelectStudent={(id) => setSelectedStudentId(id)} onRequestReset={() => setShowResetModal(true)} onNotify={notify} />
+            <DashboardView students={students} initialStock={initialStock} distributionSettings={distributionSettings} isAdmin={isAdmin} onSelectStudent={(id) => setSelectedStudentId(id)} onRequestReset={() => setShowResetModal(true)} onNotify={notify} />
           )}
-          {activeView === 'settings' && (
-            <DailySettingsView students={students} distributionSettings={distributionSettings} onToggleGroup={handleToggleGroup} onToggleAll={handleToggleAllGroups} />
+          {isAdmin && activeView === 'settings' && (
+            <DailySettingsView
+              students={students}
+              distributionSettings={distributionSettings}
+              onToggleGroup={handleToggleGroup}
+              onToggleAll={handleToggleAllGroups}
+              onToggleBackorderPickup={handleToggleBackorderPickup}
+            />
+          )}
+          {isAdmin && activeView === 'roles' && (
+            <RoleManagementView currentStaff={currentStaff} onCurrentStaffUpdated={(updated) => setCurrentStaff(updated)} onNotify={notify} />
           )}
           <StudentResultModal
             student={selectedStudent}
+            isAdmin={isAdmin}
             distributionSettings={distributionSettings}
             onClose={() => setSelectedStudentId(null)}
             onConfirmPickup={handleConfirmPickup}
@@ -211,7 +262,7 @@ export default function App() {
             onConfirmBackorderDispense={handleConfirmBackorderDispense}
             onNotify={notify}
           />
-          {showResetModal && (
+          {isAdmin && showResetModal && (
             <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/75 p-4">
               <div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
                 <h4 className="font-bold text-slate-900 text-sm">ยืนยันการรีเซ็ตข้อมูลทดสอบ?</h4>

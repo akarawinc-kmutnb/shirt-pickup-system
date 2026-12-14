@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Shirt, Zap } from 'lucide-react';
+import { Shirt, Zap, ShieldCheck } from 'lucide-react';
 import { AuthService } from '../../services/authService';
 import { SoundFX } from '../../services/soundFX';
 
@@ -17,7 +17,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
     try {
       const staff = AuthService.login(email, password, remember);
       SoundFX.playSuccessBeep();
-      onNotify(`ยินดีต้อนรับ ${staff.name}`, 'success');
+      onNotify('ยินดีต้อนรับ ' + staff.name + ' (' + staff.role.toUpperCase() + ')', 'success');
       onAuthenticated(staff);
     } catch (err) {
       SoundFX.playErrorBuzz();
@@ -25,11 +25,11 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
     }
   };
 
-  const handleDemoLogin = () => {
+  const handleQuickLogin = (targetEmail) => {
     try {
-      const staff = AuthService.login('staff@university.ac.th', '123456', true);
+      const staff = AuthService.login(targetEmail, '123456', true);
       SoundFX.playSuccessBeep();
-      onNotify(`เข้าสู่ระบบทดสอบสำเร็จ: ${staff.name}`, 'success');
+      onNotify('เข้าสู่ระบบสำเร็จ: ' + staff.name, 'success');
       onAuthenticated(staff);
     } catch (err) {
       onNotify(err.message, 'error');
@@ -41,7 +41,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
     try {
       const staff = AuthService.register(regName, regEmail, regPassword);
       SoundFX.playSuccessBeep();
-      onNotify(`สร้างบัญชีและเข้าสู่ระบบสำเร็จ: ${staff.name}`, 'success');
+      onNotify('สร้างบัญชี Staff สำเร็จ: ' + staff.name, 'success');
       onAuthenticated(staff);
     } catch (err) {
       SoundFX.playErrorBuzz();
@@ -60,14 +60,14 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
           <p className="text-blue-100 text-xs mt-1">University Shirt Pickup &amp; Check-in System</p>
         </div>
         <div className="flex border-b border-slate-200 bg-slate-50">
-          <button type="button" onClick={() => setTab('login')} className={`flex-1 py-3.5 text-sm transition-all ${tab === 'login' ? 'font-semibold text-blue-700 border-b-2 border-blue-600 bg-white' : 'font-medium text-slate-500 hover:text-slate-700'}`}>เข้าสู่ระบบเจ้าหน้าที่</button>
-          <button type="button" onClick={() => setTab('register')} className={`flex-1 py-3.5 text-sm transition-all ${tab === 'register' ? 'font-semibold text-blue-700 border-b-2 border-blue-600 bg-white' : 'font-medium text-slate-500 hover:text-slate-700'}`}>สร้างบัญชีใหม่</button>
+          <button type="button" onClick={() => setTab('login')} className={`flex-1 py-3.5 text-sm transition-all ${tab === 'login' ? 'font-semibold text-blue-700 border-b-2 border-blue-600 bg-white' : 'font-medium text-slate-500 hover:text-slate-700'}`}>เข้าสู่ระบบ</button>
+          <button type="button" onClick={() => setTab('register')} className={`flex-1 py-3.5 text-sm transition-all ${tab === 'register' ? 'font-semibold text-blue-700 border-b-2 border-blue-600 bg-white' : 'font-medium text-slate-500 hover:text-slate-700'}`}>สมัครบัญชี Staff ใหม่</button>
         </div>
         {tab === 'login' ? (
           <form onSubmit={handleLoginSubmit} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">อีเมลเจ้าหน้าที่ (Email)</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="staff@university.ac.th" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">อีเมลผู้ใช้งาน (Email)</label>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@university.ac.th หรือ staff@university.ac.th" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">รหัสผ่าน (Password)</label>
@@ -82,12 +82,18 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
             <button type="submit" className="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all text-sm">เข้าสู่ระบบ (Login)</button>
             <div className="relative py-2">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
-              <div className="relative flex justify-center text-xs"><span className="px-3 bg-white text-slate-400">หรือทดสอบระบบทันที</span></div>
+              <div className="relative flex justify-center text-xs"><span className="px-3 bg-white text-slate-400">ทดสอบระบบแยกตามสิทธิ์</span></div>
             </div>
-            <button type="button" onClick={handleDemoLogin} className="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold rounded-xl transition-all text-xs flex items-center justify-center gap-2">
-              <Zap className="w-4 h-4 text-emerald-600" />
-              <span>เข้าใช้งานด่วนด้วยบัญชีทดสอบ (Demo Staff)</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => handleQuickLogin('admin@university.ac.th')} className="py-2.5 px-3 bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-semibold rounded-xl transition-all text-xs flex items-center justify-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-purple-600 shrink-0" />
+                <span>เข้าแบบ Admin</span>
+              </button>
+              <button type="button" onClick={() => handleQuickLogin('staff@university.ac.th')} className="py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold rounded-xl transition-all text-xs flex items-center justify-center gap-1.5">
+                <Zap className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>เข้าแบบ Staff</span>
+              </button>
+            </div>
           </form>
         ) : (
           <form onSubmit={handleRegisterSubmit} className="p-6 space-y-4">
@@ -103,6 +109,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">รหัสผ่าน</label>
               <input type="password" required minLength={4} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="ตั้งรหัสผ่าน" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
+            <p className="text-[11px] text-slate-500">* บัญชีที่สมัครใหม่จะได้รับสิทธิ์เป็น <strong>Staff</strong> โดยอัตโนมัติ</p>
             <button type="submit" className="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all text-sm">สมัครสมาชิกและเข้าใช้งาน</button>
           </form>
         )}

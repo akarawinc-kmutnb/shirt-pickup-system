@@ -5,7 +5,7 @@ import { SoundFX } from '../../services/soundFX';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
 
-export default function DashboardView({ students, initialStock, distributionSettings, onSelectStudent, onRequestReset, onNotify }) {
+export default function DashboardView({ students, initialStock, distributionSettings, isAdmin, onSelectStudent, onRequestReset, onNotify }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [deptFilter, setDeptFilter] = useState('all');
   const [majorFilter, setMajorFilter] = useState('all');
@@ -78,7 +78,7 @@ export default function DashboardView({ students, initialStock, distributionSett
     const headers = [
       'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'เบอร์โทร', 'ภาควิชา', 'สาขาวิชา',
       'สิทธิ์รับเสื้อตามรอบวัน', 'ประเภทเสื้อ', 'ไซส์เดิมที่จอง', 'สถานะ',
-      'ไซส์ที่ขอในรอบเก็บตก', 'หมายเหตุเก็บตก', 'เวลาที่ทำรายการ',
+      'ไซส์ที่ขอในรอบเก็บตก', 'หมายเหตุเก็บตก', 'สถานะลายเซ็น', 'เวลาที่ทำรายการ',
       'เจ้าหน้าที่ผู้ทำรายการ (ชื่อ)', 'อีเมลเจ้าหน้าที่'
     ];
     const statusTextMap = {
@@ -99,25 +99,26 @@ export default function DashboardView({ students, initialStock, distributionSett
       statusTextMap[s.status] || s.status,
       s.backorderSize || '-',
       s.backorderNote || '-',
+      s.signature ? 'เซ็นชื่อรับแล้ว' : '-',
       s.updatedAt || '-',
       s.staffName || '-',
       s.staffEmail || '-'
     ]);
 
-    const escapeCSV = (val) => `"${String(val).replace(/"/g, '""')}"`;
+    const escapeCSV = (val) => '"' + String(val).replace(/"/g, '""') + '"';
     const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(','), ...rows.map((r) => r.map(escapeCSV).join(','))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `รายงานการรับเสื้อนักศึกษา_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', 'รายงานการรับเสื้อนักศึกษา_' + new Date().toISOString().slice(0, 10) + '.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
     SoundFX.playSuccessBeep();
-    onNotify(`ส่งออกไฟล์ CSV จำนวน ${filteredStudents.length} รายการ เรียบร้อยแล้ว`, 'success');
+    onNotify('ส่งออกไฟล์ CSV จำนวน ' + filteredStudents.length + ' รายการ เรียบร้อยแล้ว', 'success');
   };
 
   return (
@@ -255,12 +256,13 @@ export default function DashboardView({ students, initialStock, distributionSett
                 <th className="py-3 px-3">ภาควิชา / สาขา</th>
                 <th className="py-3 px-3 text-center">ไซส์เดิม</th>
                 <th className="py-3 px-3">สถานะปัจจุบัน</th>
+                <th className="py-3 px-3 text-center">ลายเซ็นผู้รับ</th>
                 <th className="py-3 px-4">เจ้าหน้าที่ผู้ทำรายการ &amp; เวลา</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
               {filteredStudents.length === 0 ? (
-                <tr><td colSpan={5} className="py-8 text-center text-xs text-slate-400">ไม่พบข้อมูลนักศึกษาตามเงื่อนไขตัวกรองที่เลือก</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center text-xs text-slate-400">ไม่พบข้อมูลนักศึกษาตามเงื่อนไขตัวกรองที่เลือก</td></tr>
               ) : (
                 filteredStudents.map((s) => (
                   <tr key={s.studentId} onClick={() => onSelectStudent(s.studentId)} className="hover:bg-blue-50/40 cursor-pointer transition">
@@ -278,6 +280,13 @@ export default function DashboardView({ students, initialStock, distributionSett
                     <td className="py-3 px-3">
                       <StatusBadge status={s.status} />
                       {s.backorderSize && <div className="text-[11px] text-orange-700 font-semibold mt-0.5">ขอเก็บตก: {s.backorderSize}</div>}
+                    </td>
+                    <td className="py-3 px-3 text-center">
+                      {s.signature ? (
+                        <img src={s.signature} alt="ลายเซ็น" className="h-8 mx-auto object-contain bg-white rounded border border-slate-200 px-1" />
+                      ) : (
+                        <span className="text-[11px] text-slate-400">-</span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       {s.staffName ? (
@@ -299,9 +308,11 @@ export default function DashboardView({ students, initialStock, distributionSett
 
       <footer className="pt-4 pb-8 text-center space-y-2">
         <p className="text-[11px] text-slate-400">ระบบสแกนรับเสื้อนักศึกษา (Component-Based React) • ข้อมูลถูกบันทึกอัตโนมัติบนอุปกรณ์</p>
-        <button type="button" onClick={onRequestReset} className="text-[11px] text-slate-400 hover:text-rose-600 underline decoration-dotted transition">
-          รีเซ็ตข้อมูลทดสอบกลับเป็นค่าเริ่มต้น (Reset Demo Data)
-        </button>
+        {isAdmin && (
+          <button type="button" onClick={onRequestReset} className="text-[11px] text-slate-400 hover:text-rose-600 underline decoration-dotted transition">
+            รีเซ็ตข้อมูลทดสอบกลับเป็นค่าเริ่มต้น (Reset Demo Data)
+          </button>
+        )}
       </footer>
     </main>
   );

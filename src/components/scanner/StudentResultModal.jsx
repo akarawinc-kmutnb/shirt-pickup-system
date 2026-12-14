@@ -1,47 +1,158 @@
-import React, { useState, useEffect } from 'react';
-import { X, Check, PlusCircle, Clock, AlertTriangle, LockOpen } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Check, PlusCircle, Clock, AlertTriangle, LockOpen, PenTool, RotateCcw, ShieldAlert } from 'lucide-react';
 import { SHIRT_SIZES } from '../../constants/mockData';
 import { SoundFX } from '../../services/soundFX';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
 
-export default function StudentResultModal({ student, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onConfirmBackorderDispense, onNotify }) {
+export default function StudentResultModal({ student, isAdmin, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onConfirmBackorderDispense, onNotify }) {
   const [isOverridden, setIsOverridden] = useState(false);
   const [showBackorderForm, setShowBackorderForm] = useState(false);
   const [requestedSize, setRequestedSize] = useState('M');
   const [note, setNote] = useState('');
+  const [hasSigned, setHasSigned] = useState(false);
+  const canvasRef = useRef(null);
+  const isDrawingRef = useRef(false);
 
   useEffect(() => {
     if (!student) return;
     setIsOverridden(false);
     setShowBackorderForm(false);
-    setRequestedSize(SHIRT_SIZES.includes(student.originalSize) ? student.originalSize : 'M');
+    setRequestedSize(student.originalSize && student.originalSize !== 'ยังไม่ระบุ' ? student.originalSize : 'M');
     setNote('');
+    setHasSigned(false);
 
     const groupCheck = checkGroupAllowedToday(student, distributionSettings);
-    const blocked = student.status !== 'picked' && !groupCheck.allowed;
-    if (blocked || student.status === 'picked') {
+    if (student.status === 'picked' || !groupCheck.allowed) {
       SoundFX.playErrorBuzz();
     } else {
       SoundFX.playSuccessBeep();
     }
   }, [student, distributionSettings]);
 
+  const getCoords = (e, canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  };
+
+  const startDrawing = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const { x, y } = getCoords(e, canvas);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    isDrawingRef.current = true;
+    setHasSigned(true);
+  };
+
+  const draw = (e) => {
+    if (!isDrawingRef.current) return;
+    if (e.cancelable) e.preventDefault();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const { x, y } = getCoords(e, canvas);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const stopDrawing = () => {
+    isDrawingRef.current = false;
+  };
+
+  const clearSignature = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setHasSigned(false);
+  };
+
   if (!student) return null;
 
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
-  const isBlockedBySchedule = student.status !== 'picked' && !groupCheck.allowed && !isOverridden;
+  const isBlocked = student.status !== 'picked' && !groupCheck.allowed && !isOverridden;
 
   const handleOverride = () => {
+    if (!isAdmin) {
+      SoundFX.playErrorBuzz();
+      onNotify('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถกดอนุโลมกรณีพิเศษได้', 'error');
+      return;
+    }
     setIsOverridden(true);
     SoundFX.playSuccessBeep();
     onNotify('ปลดล็อกอนุโลมจ่ายกรณีพิเศษ (Override) สำหรับรายการนี้แล้ว', 'warning');
+  };
+
+  const handlePickupWithSignature = () => {
+    if (!hasSigned) {
+      SoundFX.playErrorBuzz();
+      onNotify('กรุณาให้นักศึกษาเซ็นชื่อในกรอบลายเซ็นก่อนกดยืนยันรับเสื้อ', 'warning');
+      return;
+    }
+    const signatureDataUrl = canvasRef.current ? canvasRef.current.toDataURL('image/png') : '';
+    onConfirmPickup(student.studentId, signatureDataUrl);
+  };
+
+  const handleBackorderDispenseWithSignature = () => {
+    if (!hasSigned) {
+      SoundFX.playErrorBuzz();
+      onNotify('กรุณาให้นักศึกษาเซ็นชื่อในกรอบลายเซ็นก่อนกดยืนยันรับเสื้อรอบเก็บตก', 'warning');
+      return;
+    }
+    const signatureDataUrl = canvasRef.current ? canvasRef.current.toDataURL('image/png') : '';
+    onConfirmBackorderDispense(student.studentId, signatureDataUrl);
   };
 
   const handleBackorderSubmit = (e) => {
     e.preventDefault();
     onRegisterBackorder(student.studentId, requestedSize, note.trim());
   };
+
+  const renderSignatureBox = () => (
+    <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <PenTool className="w-3.5 h-3.5 text-blue-600" />
+          <span>ลงลายมือชื่อผู้รับเสื้อ (เซ็นด้วยนิ้วบนหน้าจอ) *</span>
+        </span>
+        <button type="button" onClick={clearSignature} className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50">
+          <RotateCcw className="w-3 h-3" />
+          <span>ล้างลายเซ็น</span>
+        </button>
+      </div>
+      <div className="relative bg-white rounded-xl border border-slate-200 overflow-hidden touch-none">
+        <canvas
+          ref={canvasRef}
+          width={500}
+          height={150}
+          onMouseDown={startDrawing}
+          onMouseMove={draw}
+          onMouseUp={stopDrawing}
+          onMouseLeave={stopDrawing}
+          onTouchStart={startDrawing}
+          onTouchMove={draw}
+          onTouchEnd={stopDrawing}
+          className="w-full h-32 cursor-crosshair block"
+        />
+        {!hasSigned && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-300 text-xs font-medium">
+            เซ็นชื่อนักศึกษาที่นี่...
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/70 backdrop-blur-xs p-0 sm:p-4">
@@ -68,32 +179,41 @@ export default function StudentResultModal({ student, distributionSettings, onCl
             </div>
             <div className="shrink-0 flex flex-col items-center justify-center bg-slate-900 text-white rounded-2xl px-4 py-3 min-w-[92px] shadow-md border border-slate-700">
               <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">ไซส์เสื้อ</span>
-              <span className={`font-extrabold tracking-tight text-amber-400 ${student.originalSize === 'ยังไม่ระบุ' ? 'text-lg mt-1 text-center leading-tight' : 'text-3xl sm:text-4xl mt-0.5'}`}>{student.originalSize}</span>
+              <span className={`font-extrabold tracking-tight text-amber-400 mt-0.5 ${student.originalSize === 'ยังไม่ระบุ' ? 'text-base text-center leading-tight' : 'text-3xl sm:text-4xl'}`}>{student.originalSize}</span>
             </div>
           </div>
 
-          {isBlockedBySchedule ? (
+          {isBlocked ? (
             <div className="space-y-3">
               {student.status === 'backorder' && (
                 <div className="rounded-2xl p-3.5 border border-orange-300 bg-orange-50 text-orange-950 text-xs">
                   <p className="font-bold text-orange-800">หมายเหตุ: รายนี้ลงทะเบียนเก็บตกไว้เมื่อ {student.updatedAt} (ขอไซส์ {student.backorderSize})</p>
                 </div>
               )}
-              <div className="rounded-2xl p-4 border-2 border-purple-400 bg-gradient-to-br from-purple-50 to-amber-50 text-purple-950 space-y-2.5 shadow-sm">
+              <div className="rounded-2xl p-4 border-2 border-purple-400 bg-gradient-to-br from-purple-50 to-amber-50 text-purple-950 space-y-2.5">
                 <div className="flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0 mt-0.5">
                     <Clock className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-bold text-purple-900">วันนี้ยังไม่เปิดจ่ายเสื้อสำหรับกลุ่มนี้</p>
-                    <p className="text-xs text-purple-800 leading-relaxed">{groupCheck.reason} — กรุณาแจ้งนักศึกษามาติดต่อตามกำหนดวัน หรือกดปุ่มอนุโลมด้านล่างหากมีเหตุจำเป็น</p>
+                    <p className="text-xs text-purple-800 leading-relaxed">
+                      {groupCheck.reason} — {isAdmin ? 'กรุณาแจ้งนักศึกษามาติดต่อตามกำหนดวัน หรือกดปุ่มอนุโลมด้านล่างหากมีเหตุจำเป็น' : 'กรุณาแจ้งนักศึกษามาติดต่อตามกำหนดวัน (หากมีเหตุจำเป็น กรุณาติดต่อ Admin เพื่อกดอนุโลม)'}
+                    </p>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-purple-200 flex flex-col sm:flex-row gap-2">
-                  <button type="button" onClick={handleOverride} className="flex-1 py-2.5 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
-                    <LockOpen className="w-4 h-4" />
-                    <span>อนุโลมจ่ายกรณีพิเศษ (Override)</span>
-                  </button>
+                  {isAdmin ? (
+                    <button type="button" onClick={handleOverride} className="flex-1 py-2.5 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                      <LockOpen className="w-4 h-4" />
+                      <span>อนุโลมจ่ายกรณีพิเศษ (Override)</span>
+                    </button>
+                  ) : (
+                    <div className="flex-1 py-2.5 px-3 rounded-xl bg-purple-100/80 border border-purple-300 text-purple-900 text-xs font-semibold flex items-center justify-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 text-purple-700 shrink-0" />
+                      <span>สิทธิ์ Staff ไม่สามารถกดอนุโลมได้ (ต้องให้ Admin อนุมัติ)</span>
+                    </div>
+                  )}
                   <button type="button" onClick={onClose} className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-purple-100 text-purple-900 border border-purple-300 font-semibold text-xs transition">ปิดหน้าต่าง</button>
                 </div>
               </div>
@@ -102,15 +222,21 @@ export default function StudentResultModal({ student, distributionSettings, onCl
             <>
               {student.status === 'pending' && (
                 <div className="space-y-3">
-                  {student.originalSize === 'ยังไม่ระบุ' && (
+                  {student.originalSize === 'ยังไม่ระบุ' ? (
                     <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
                       ⚠️ นักศึกษารายนี้ <strong>"ยังไม่ระบุไซส์"</strong> ในระบบ กรุณากดปุ่ม <strong>ลงทะเบียนเก็บตก (รับรอบหลัง)</strong> ด้านล่างเพื่อเลือกไซส์ที่ต้องการ
                     </div>
+                  ) : (
+                    <>
+                      {!showBackorderForm && renderSignatureBox()}
+                      {!showBackorderForm && (
+                        <button type="button" onClick={handlePickupWithSignature} className={`w-full py-4 px-5 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2.5 ${hasSigned ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25' : 'bg-slate-300 text-slate-600'}`}>
+                          <Check className="w-6 h-6" />
+                          <span>ยืนยันการรับเสื้อ (Confirm Pickup)</span>
+                        </button>
+                      )}
+                    </>
                   )}
-                  <button type="button" disabled={student.originalSize === 'ยังไม่ระบุ'} onClick={() => onConfirmPickup(student.studentId)} className={`w-full py-4 px-5 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2.5 ${student.originalSize === 'ยังไม่ระบุ' ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25'}`}>
-                    <Check className="w-6 h-6" />
-                    <span>ยืนยันการรับเสื้อ (Confirm Pickup)</span>
-                  </button>
                   {!showBackorderForm ? (
                     <button type="button" onClick={() => setShowBackorderForm(true)} className="w-full py-3.5 px-4 rounded-2xl bg-orange-50 hover:bg-orange-100 text-orange-800 border-2 border-orange-300 font-semibold text-sm transition-all flex items-center justify-center gap-2">
                       <PlusCircle className="w-5 h-5 text-orange-600" />
@@ -149,7 +275,8 @@ export default function StudentResultModal({ student, distributionSettings, onCl
                     <p className="text-xs text-orange-800">หมายเหตุ: {student.backorderNote || '-'}</p>
                     <p className="text-[11px] text-orange-700 pt-1 border-t border-orange-200">บันทึกโดย: {student.staffName} ({student.staffEmail})</p>
                   </div>
-                  <button type="button" onClick={() => onConfirmBackorderDispense(student.studentId)} className="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+                  {renderSignatureBox()}
+                  <button type="button" onClick={handleBackorderDispenseWithSignature} className={`w-full py-4 px-5 rounded-2xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 ${hasSigned ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25' : 'bg-slate-300 text-slate-600'}`}>
                     <Check className="w-5 h-5" />
                     <span>ยืนยันจ่ายเสื้อรอบเก็บตก (รับของแล้ว)</span>
                   </button>
@@ -158,12 +285,18 @@ export default function StudentResultModal({ student, distributionSettings, onCl
 
               {student.status === 'picked' && (
                 <div className="space-y-3">
-                  <div className="rounded-2xl p-4 border-2 border-rose-400 bg-rose-50 text-rose-950 space-y-1.5">
+                  <div className="rounded-2xl p-4 border-2 border-rose-400 bg-rose-50 text-rose-950 space-y-2">
                     <div className="flex items-center gap-2 font-bold text-rose-700 text-base">
                       <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
                       <span>แจ้งเตือน: รับเสื้อไปแล้ว!</span>
                     </div>
                     <p className="text-sm font-semibold text-rose-900">รับเสื้อไปแล้วเมื่อเวลา {student.updatedAt} (ไซส์ที่รับ: <strong>{student.backorderSize || student.originalSize}</strong>)</p>
+                    {student.signature && (
+                      <div className="bg-white p-2 rounded-xl border border-rose-200">
+                        <p className="text-[10px] text-slate-400 mb-1">หลักฐานลายเซ็นผู้รับเสื้อ:</p>
+                        <img src={student.signature} alt="ลายเซ็นผู้รับเสื้อ" className="h-16 mx-auto object-contain" />
+                      </div>
+                    )}
                     <p className="text-xs text-rose-800 pt-1 border-t border-rose-200">จ่ายโดย: {student.staffName} ({student.staffEmail})</p>
                   </div>
                   <button type="button" onClick={onClose} className="w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm transition">ปิดหน้าต่างนี้ (สแกนคนถัดไป)</button>

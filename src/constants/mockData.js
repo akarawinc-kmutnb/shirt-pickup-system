@@ -1,11 +1,11 @@
 export const SHIRT_SIZES = ["SS","S","M","L","XL","2XL","3XL","4XL","5XL","พิเศษ"];
 
 export const STORAGE_KEYS = {
-  "STAFF_USERS": "shirt_sys_react_staff_users_v1",
-  "STAFF_SESSION": "shirt_sys_react_staff_session_v1",
-  "STUDENTS": "shirt_sys_react_students_v1",
-  "INITIAL_STOCK": "shirt_sys_react_initial_stock_v1",
-  "DISTRIBUTION_SETTINGS": "shirt_sys_react_distribution_settings_v1"
+  "STAFF_USERS": "shirt_sys_react_staff_users_v2",
+  "STAFF_SESSION": "shirt_sys_react_staff_session_v2",
+  "STUDENTS": "shirt_sys_react_students_v2",
+  "INITIAL_STOCK": "shirt_sys_react_initial_stock_v2",
+  "DISTRIBUTION_SETTINGS": "shirt_sys_react_distribution_settings_v2"
 };
 
 export const DEFAULT_INITIAL_STOCK = {
@@ -23,10 +23,25 @@ export const DEFAULT_INITIAL_STOCK = {
 
 export const DEFAULT_STAFF_USERS = [
   {
+    "id": "admin-001",
+    "name": "ดร.สมศักดิ์ ผู้ดูแลระบบ (Admin)",
+    "email": "admin@university.ac.th",
+    "password": "123456",
+    "role": "admin"
+  },
+  {
     "id": "staff-001",
     "name": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "email": "staff@university.ac.th",
-    "password": "123456"
+    "password": "123456",
+    "role": "staff"
+  },
+  {
+    "id": "staff-002",
+    "name": "น.ส.สุดาพร จิตอาสา (ฝ่ายสวัสดิการ)",
+    "email": "staff2@university.ac.th",
+    "password": "123456",
+    "role": "staff"
   }
 ];
 
@@ -42,6 +57,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -57,6 +73,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -72,6 +89,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -87,6 +105,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -102,6 +121,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -117,6 +137,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -132,6 +153,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -147,6 +169,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -162,6 +185,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -177,6 +201,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -192,6 +217,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -207,6 +233,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -222,6 +249,7 @@ export const DEFAULT_STUDENTS = [
     "status": "pending",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "",
     "staffName": "",
     "staffEmail": ""
@@ -237,6 +265,7 @@ export const DEFAULT_STUDENTS = [
     "status": "picked",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "09:15 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -252,6 +281,7 @@ export const DEFAULT_STUDENTS = [
     "status": "picked",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "09:28 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -267,6 +297,7 @@ export const DEFAULT_STUDENTS = [
     "status": "picked",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "09:42 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -282,6 +313,7 @@ export const DEFAULT_STUDENTS = [
     "status": "picked",
     "backorderSize": "",
     "backorderNote": "",
+    "signature": "",
     "updatedAt": "10:05 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -297,6 +329,7 @@ export const DEFAULT_STUDENTS = [
     "status": "backorder",
     "backorderSize": "XL",
     "backorderNote": "ขอเปลี่ยนจาก L เป็น XL (ลองแล้วคับช่วงไหล่)",
+    "signature": "",
     "updatedAt": "10:12 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -312,6 +345,7 @@ export const DEFAULT_STUDENTS = [
     "status": "backorder",
     "backorderSize": "M",
     "backorderNote": "ไม่ได้กรอกไซส์ตอนรายงานตัว ขอรับไซส์ M โทร 085-999-8802",
+    "signature": "",
     "updatedAt": "10:20 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
@@ -327,6 +361,7 @@ export const DEFAULT_STUDENTS = [
     "status": "backorder",
     "backorderSize": "3XL",
     "backorderNote": "ขอเปลี่ยนเป็น 3XL รอรับรอบหลัง",
+    "signature": "",
     "updatedAt": "10:35 น.",
     "staffName": "อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)",
     "staffEmail": "staff@university.ac.th"
