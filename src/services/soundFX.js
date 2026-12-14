@@ -23,7 +23,7 @@ export const SoundFX = {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.16);
-    } catch (e) { console.warn(e); }
+    } catch (e) {}
   },
   playErrorBuzz() {
     try {
@@ -41,6 +41,6 @@ export const SoundFX = {
         osc.start(ctx.currentTime + offset);
         osc.stop(ctx.currentTime + offset + 0.14);
       });
-    } catch (e) { console.warn(e); }
+    } catch (e) {}
   }
 };
