@@ -33,7 +33,8 @@ export default function StudentResultModal({ student, distributionSettings, isAd
   const isBackorderBlocked = student.status === "backorder" && !distributionSettings.backorderPickupEnabled && !isOverrideUnlocked;
   const isApprovalBlocked = student.status === "backorder_pending";
   const effectiveSize = (student.status === "backorder" && student.backorderSize) ? student.backorderSize : student.originalSize;
-  const canShowPickup = student.status !== "picked" && !isUnspecified && !isGroupBlocked && !isBackorderBlocked && !isApprovalBlocked;
+  const hasValidSize = !isUnspecified || (student.status === "backorder" && Boolean(student.backorderSize));
+  const canShowPickup = student.status !== "picked" && hasValidSize && !isGroupBlocked && !isBackorderBlocked && !isApprovalBlocked;
   const canShowBackorderSection = student.status !== "picked" && (isUnspecified || student.status === "backorder_pending" || student.status === "backorder");
   const handleConfirm = () => { const sigData = canvasRef.current ? canvasRef.current.toDataURL("image/png") : ""; onConfirmPickup(student.studentId, sigData, isOverrideUnlocked); };
   const resolveSignatureSrc = (url) => {
