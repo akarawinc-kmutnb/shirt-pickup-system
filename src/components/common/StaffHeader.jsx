@@ -1,7 +1,20 @@
-import React, { useState } from 'react';
-import { LogOut, QrCode, BarChart3, Sliders, User, RefreshCw, ShieldCheck, ClipboardCheck, Menu, X, Shirt, Layers } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { LogOut, QrCode, BarChart3, Sliders, User, RefreshCw, ShieldCheck, ClipboardCheck, Menu, X, Shirt, Layers, Type } from 'lucide-react';
+const FONT_SCALES = [
+  { id: 'sm', label: 'A-', title: 'ตัวอักษรเล็ก (90%)', px: '14.4px' },
+  { id: 'md', label: 'A', title: 'ตัวอักษรปกติ (100%)', px: '16px' },
+  { id: 'lg', label: 'A+', title: 'ตัวอักษรใหญ่ (115%)', px: '18.4px' }
+];
 export default function StaffHeader({ staff, activeView, onSwitchView, onLogout, onSyncNow, isSyncing, pickedCount, totalCount, pendingApprovalCount, closedGroupCount }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [fontScale, setFontScale] = useState(() => {
+    try { return localStorage.getItem('shirt_sys_font_scale') || 'md'; } catch { return 'md'; }
+  });
+  useEffect(() => {
+    const found = FONT_SCALES.find((f) => f.id === fontScale) || FONT_SCALES[1];
+    document.documentElement.style.fontSize = found.px;
+    try { localStorage.setItem('shirt_sys_font_scale', fontScale); } catch {}
+  }, [fontScale]);
   const isAdmin = staff?.role === 'admin';
   const navItems = [
     { id: 'scanner', label: 'หน้าสแกนรับเสื้อ', icon: QrCode, activeBg: 'bg-blue-600 text-white' },
@@ -72,6 +85,14 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
         })}
       </nav>
       <div className="p-3 border-t border-slate-800 space-y-2">
+        <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1.5 pl-1"><Type className="w-3.5 h-3.5 text-blue-400" /><span>ขนาดอักษร</span></span>
+          <div className="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700">
+            {FONT_SCALES.map((f) => (
+              <button key={f.id} type="button" title={f.title} onClick={() => setFontScale(f.id)} className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${fontScale === f.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>{f.label}</button>
+            ))}
+          </div>
+        </div>
         <button type="button" onClick={() => { onSyncNow(); setIsDrawerOpen(false); }} disabled={isSyncing} className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 border border-slate-700">
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
           <span>{isSyncing ? 'กำลังซิงก์ข้อมูล...' : 'ซิงก์ Google Sheets'}</span>
@@ -98,10 +119,16 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
             <p className="text-[10px] text-slate-400 truncate">{staff.name}</p>
           </div>
         </div>
-        <button type="button" onClick={onSyncNow} disabled={isSyncing} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
-          <span>ซิงก์</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="inline-flex rounded-xl bg-slate-800 p-0.5 border border-slate-700">
+            {FONT_SCALES.map((f) => (
+              <button key={f.id} type="button" onClick={() => setFontScale(f.id)} className={`px-2 py-1.5 rounded-lg text-[10px] font-bold transition ${fontScale === f.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>{f.label}</button>
+            ))}
+          </div>
+          <button type="button" onClick={onSyncNow} disabled={isSyncing} className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0" title="ซิงก์ Google Sheets">
+            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
+          </button>
+        </div>
       </header>
       {isDrawerOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
