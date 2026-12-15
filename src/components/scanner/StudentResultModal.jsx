@@ -32,7 +32,7 @@ export default function StudentResultModal({ student, distributionSettings, isAd
   const isGroupBlocked = !groupCheck.allowed && !isOverrideUnlocked;
   const isBackorderBlocked = student.status === "backorder" && !distributionSettings.backorderPickupEnabled && !isOverrideUnlocked;
   const isApprovalBlocked = student.status === "backorder_pending";
-  const effectiveSize = (student.status === "backorder" && student.backorderSize) ? student.backorderSize : student.originalSize;
+  const effectiveSize = ((student.status === "backorder" || student.status === "picked") && student.backorderSize) ? student.backorderSize : student.originalSize;
   const hasValidSize = !isUnspecified || (student.status === "backorder" && Boolean(student.backorderSize));
   const canShowPickup = student.status !== "picked" && hasValidSize && !isGroupBlocked && !isBackorderBlocked && !isApprovalBlocked;
   const canShowBackorderSection = student.status !== "picked" && (isUnspecified || student.status === "backorder_pending" || student.status === "backorder");
@@ -49,12 +49,12 @@ export default function StudentResultModal({ student, distributionSettings, isAd
       <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between"><div><p className="text-[11px] text-slate-400">รหัสนักศึกษา</p><h3 className="text-lg font-bold">{student.studentId}</h3></div><button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center"><X className="w-5 h-5" /></button></div>
         <div className="p-5 overflow-y-auto space-y-4">
-          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex justify-between items-start">
-            <div><StatusBadge status={student.status} /><h4 className="text-lg font-bold text-slate-900 mt-1">{student.fullName}</h4><p className="text-xs text-slate-600">{student.department} • {student.major}</p></div>
-            {student.status === "backorder" && student.backorderSize ? (
-              <div className="bg-orange-50 border border-orange-300 rounded-2xl px-3.5 py-2 text-center"><p className="text-[10px] font-bold text-orange-700">ไซส์เก็บตก</p><p className="text-2xl font-extrabold text-orange-700">{student.backorderSize}</p></div>
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex justify-between items-start gap-3">
+            <div className="min-w-0"><StatusBadge status={student.status} /><h4 className="text-lg font-bold text-slate-900 mt-1">{student.fullName}</h4><p className="text-xs text-slate-600">{student.department} • {student.major}</p></div>
+            {student.backorderSize && student.status !== "pending" ? (
+              <div className="bg-orange-50 border border-orange-300 rounded-2xl px-3.5 py-2 text-center shrink-0"><p className="text-[10px] font-bold text-orange-700">{student.status === "picked" ? "ไซส์ที่รับ (เก็บตก)" : "ไซส์เก็บตก"}</p><p className="text-2xl font-extrabold text-orange-700">{student.backorderSize}</p><p className="text-[9px] text-slate-500 mt-0.5">จองเดิม: {student.originalSize}</p></div>
             ) : (
-              <div className="bg-white border border-blue-200 rounded-2xl px-3.5 py-2 text-center"><p className="text-[10px] font-bold text-blue-600">ไซส์จอง</p><p className="text-2xl font-extrabold text-blue-900">{student.originalSize}</p></div>
+              <div className="bg-white border border-blue-200 rounded-2xl px-3.5 py-2 text-center shrink-0"><p className="text-[10px] font-bold text-blue-600">ไซส์จอง</p><p className="text-2xl font-extrabold text-blue-900">{student.originalSize}</p></div>
             )}
           </div>
           {isGroupBlocked && (
