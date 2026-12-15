@@ -74,36 +74,36 @@ export default function App() {
       backorderSize: dispensedSize || s.backorderSize,
       isOverride,
       signatureUrl: signatureDataUrl,
-      updatedAt: nowText,
-      staffName: currentStaff.name,
-      staffEmail: currentStaff.email
-    } : s));
-    setSelectedStudentId(null); SoundFX.playSuccessBeep(); notify(`บันทึกการรับเสื้อรหัส ${studentId} เรียบร้อย`, 'success');
-    if (GoogleSheetsService.isConfigured()) {
-      try {
-        const res = await GoogleSheetsService.postAction({ action: 'confirmPickup', studentId, dispensedSize, signatureUrl: signatureDataUrl, isOverride, staffName: currentStaff.name, staffEmail: currentStaff.email });
-        if (res.signatureUrl) setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, signatureUrl: res.signatureUrl } : s));
-      } catch (err) {
-        setStudents(prevStudents); SoundFX.playErrorBuzz(); notify(`บันทึกไม่สำเร็จ (ข้อมูลถูกคืนค่า): ${err.message}`, 'error');
-      }
-    }
-  };
-  const handleRegisterBackorder = (studentId, backorderSize, backorderNote) => {
+  const handleConfirmPickup = (studentId, isOverride, signatureDataUrl, dispensedSize = null) => {
     const target = students.find((s) => s.studentId === studentId);
+    const finalSize = dispensedSize || (target?.status === 'backorder' ? target?.backorderSize : target?.originalSize) || '-';
     openConfirm({
-      title: 'ยืนยันส่งคำขอรับเสื้อรอบเก็บตก',
+      title: 'ยืนยันการจ่ายเสื้อให้นักศึกษา',
       subtitle: 'รหัสนักศึกษา ' + studentId,
-      message: `นักศึกษา: ${target?.fullName || studentId}\nขอรับเสื้อไซส์: ${backorderSize}\nหมายเหตุ: ${backorderNote || '-'}\n\nต้องการส่งคำขอให้ Admin อนุมัติใช่หรือไม่?`,
-      variant: 'warning',
-      confirmText: 'ยืนยันส่งคำขอ',
+      message: `นักศึกษา: ${target?.fullName || studentId}\nไซส์เสื้อที่จ่าย: ${finalSize}${isOverride ? ' (ปลดล็อกกรณีพิเศษ Override)' : ''}\n\nยืนยันการบันทึกข้อมูลและลายมือชื่อลง Google Sheets ใช่หรือไม่?`,
+      variant: 'success',
+      confirmText: 'ยืนยันจ่ายเสื้อ',
       onConfirm: async () => {
         const nowText = getCurrentThaiTime();
         const prevStudents = students;
-        setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: 'backorder_pending', backorderSize, backorderNote, updatedAt: nowText, staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
-        setSelectedStudentId(null); SoundFX.playSuccessBeep(); notify(`ส่งคำขอเก็บตกรหัส ${studentId} (รออนุมัติจาก Admin)`, 'warning');
+        setStudents((prev) => prev.map((s) => s.studentId === studentId ? {
+          ...s,
+          status: 'picked',
+          backorderSize: dispensedSize || s.backorderSize,
+          isOverride,
+          signatureUrl: signatureDataUrl,
+          updatedAt: nowText,
+          staffName: currentStaff.name,
+          staffEmail: currentStaff.email
+        } : s));
+        setSelectedStudentId(null); SoundFX.playSuccessBeep(); notify(`บันทึกการรับเสื้อรหัส ${studentId} เรียบร้อย`, 'success');
         if (GoogleSheetsService.isConfigured()) {
-          try { await GoogleSheetsService.postAction({ action: 'registerBackorder', studentId, backorderSize, backorderNote, staffName: currentStaff.name, staffEmail: currentStaff.email }); }
-          catch (err) { setStudents(prevStudents); SoundFX.playErrorBuzz(); notify(`บันทึกเก็บตกไม่สำเร็จ: ${err.message}`, 'error'); }
+          try {
+            const res = await GoogleSheetsService.postAction({ action: 'confirmPickup', studentId, dispensedSize, signatureUrl: signatureDataUrl, isOverride, staffName: currentStaff.name, staffEmail: currentStaff.email });
+            if (res.signatureUrl) setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, signatureUrl: res.signatureUrl } : s));
+          } catch (err) {
+            setStudents(prevStudents); SoundFX.playErrorBuzz(); notify(`บันทึกไม่สำเร็จ (ข้อมูลถูกคืนค่า): ${err.message}`, 'error');
+          }
         }
       }
     });
