@@ -117,11 +117,12 @@ export default function App() {
     );
   };
   const handleSaveInitialStock = (newStock) => {
+    if (!isAdmin) { notify('เฉพาะ Admin เท่านั้นที่แก้ไขสต็อกเสื้อได้', 'error'); return; }
     runConfirmedMutation(
       { title: 'บันทึกสต็อกเสื้อสำรองตั้งต้น?', message: 'ต้องการอัปเดตจำนวนสต็อกเสื้อสำรองทั้ง 10 ไซส์ลง Google Sheets ใช่หรือไม่?', confirmText: 'บันทึกสต็อก', variant: 'success' },
       'กำลังบันทึกสต็อกลง Google Sheets...',
       async () => {
-        if (GoogleSheetsService.isConfigured()) await GoogleSheetsService.postAction({ action: 'saveInitialStock', initialStock: newStock });
+        if (GoogleSheetsService.isConfigured()) await GoogleSheetsService.postAction({ action: 'saveInitialStock', initialStock: newStock, staffEmail: currentStaff.email });
         setInitialStock(newStock); localStorage.setItem(STORAGE_KEYS.INITIAL_STOCK, JSON.stringify(newStock));
         SoundFX.playSuccessBeep(); notify('บันทึกสต็อกเสื้อสำรองลง Google Sheets เรียบร้อย', 'success');
       }

@@ -87,7 +87,10 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
       </div>
       <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
         <div className="p-4 border-b flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold">ตารางแยกสต็อก 2 ส่วน (ซิงก์ Google Sheets)</h3>
+          <div>
+            <h3 className="text-sm sm:text-base font-bold">ตารางแยกสต็อก 2 ส่วน (ซิงก์ Google Sheets)</h3>
+            {!isAdmin && <p className="text-[11px] text-slate-500 mt-0.5">* เฉพาะสิทธิ์ Admin เท่านั้นที่สามารถแก้ไขจำนวนสต็อกสำรองได้</p>}
+          </div>
           <div className="flex items-center gap-2">
             {isAdmin && <button type="button" onClick={() => onSaveInitialStock(draftStock)} className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap">บันทึกสต็อกสำรอง</button>}
             <button type="button" onClick={handleExportCsv} className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"><Download className="w-3.5 h-3.5" /><span>CSV</span></button>
@@ -96,7 +99,7 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs min-w-[640px]">
             <thead><tr className="bg-slate-100 border-b text-slate-600"><th className="py-3 px-3 sticky left-0 bg-slate-100">ไซส์</th><th className="py-3 px-2.5 bg-blue-50/70">จอง(1)</th><th className="py-3 px-2.5 bg-blue-50/70">รับแล้ว</th><th className="py-3 px-2.5 bg-blue-50/70">คงเหลือ(1)</th><th className="py-3 px-2.5 bg-emerald-50/70">สำรองตั้งต้น(2)</th><th className="py-3 px-2.5 bg-emerald-50/70">จ่ายสำรอง</th><th className="py-3 px-2.5 bg-emerald-50/70">คงเหลือ(2)</th><th className="py-3 px-3 bg-orange-50/70">เก็บตก</th></tr></thead>
-            <tbody className="divide-y">{stockRows.map((r) => (<tr key={r.sz}><td className="py-2.5 px-3 font-bold sticky left-0 bg-white">{r.sz}</td><td className="py-2.5 px-2.5">{r.reserved}</td><td className="py-2.5 px-2.5">{r.pickedOriginal}</td><td className="py-2.5 px-2.5 font-bold text-blue-700">{r.remainingOriginal}</td><td className="py-2.5 px-2.5">{isAdmin ? <input type="number" min={0} value={r.extraInit} onChange={(e) => setDraftStock({ ...draftStock, [r.sz]: Math.max(0, Number(e.target.value)) })} className="w-16 px-2 py-1 border rounded-lg font-bold" /> : <span className="font-bold">{r.extraInit}</span>}</td><td className="py-2.5 px-2.5">{r.dispensedExtra}</td><td className={`py-2.5 px-2.5 font-bold ${r.remainingExtra < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{r.remainingExtra}</td><td className="py-2.5 px-3 font-bold text-orange-600">{r.backorderCount}</td></tr>))}</tbody>
+            <tbody className="divide-y">{stockRows.map((r) => (<tr key={r.sz}><td className="py-2.5 px-3 font-bold sticky left-0 bg-white">{r.sz}</td><td className="py-2.5 px-2.5">{r.reserved}</td><td className="py-2.5 px-2.5">{r.pickedOriginal}</td><td className="py-2.5 px-2.5 font-bold text-blue-700">{r.remainingOriginal}</td><td className="py-2.5 px-2.5">{isAdmin ? <input type="number" min={0} value={r.extraInit} onChange={(e) => setDraftStock({ ...draftStock, [r.sz]: Math.max(0, Number(e.target.value)) })} className="w-16 px-2 py-1 border border-emerald-300 rounded-lg font-bold bg-white" /> : <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">{r.extraInit}</span>}</td><td className="py-2.5 px-2.5">{r.dispensedExtra}</td><td className={`py-2.5 px-2.5 font-bold ${r.remainingExtra < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{r.remainingExtra}</td><td className="py-2.5 px-3 font-bold text-orange-600">{r.backorderCount}</td></tr>))}</tbody>
           </table>
         </div>
       </div>
