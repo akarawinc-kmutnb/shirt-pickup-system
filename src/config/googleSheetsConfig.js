@@ -1,0 +1,1 @@
+export const GOOGLE_SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbz-t357b7L4o5M99X511sR1bF2Z0m2B3-P9R-W5A1d42nC_aR_Y_kX_L_123456789/exec';
