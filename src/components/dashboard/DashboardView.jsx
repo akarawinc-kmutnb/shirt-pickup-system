@@ -92,17 +92,38 @@ export default function DashboardView({ students, initialStock, onSaveInitialSto
               {departmentsList.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
             <select value={filterMajor} onChange={(e) => setFilterMajor(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium">
-              <option value="ALL">สาขาวิชา: ทั้งหมด</option>
-              {majorsList.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
-        </div>
-        {filteredStudents.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400">ไม่พบรายชื่อนักศึกษาที่ตรงกับเงื่อนไขตัวกรอง</div>
-      <div className="bg-white rounded-3xl border p-4 sm:p-5 space-y-3">
-        <h3 className="text-sm sm:text-base font-bold">ตั้งค่าเงื่อนไขการรับเสื้อพิเศษ (ซิงก์ Google Sheets)</h3>
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-orange-50/70 border border-orange-200"><div className="min-w-0"><p className="text-xs sm:text-sm font-bold">เปิดให้รับเสื้อ "รอบเก็บตก" (Backorder Pickup)</p><p className="text-[11px] sm:text-xs text-orange-800 mt-0.5">ควบคุมการจ่ายเสื้อให้ผู้ที่ลงทะเบียนเก็บตกและได้รับการอนุมัติแล้ว</p></div><button onClick={() => onUpdateSettings({ ...settings, backorderPickupEnabled: !settings.backorderPickupEnabled })} className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 whitespace-nowrap ${settings.backorderPickupEnabled ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-700"}`}>{settings.backorderPickupEnabled ? "เปิดอยู่" : "ปิดอยู่"}</button></div>
-      </div>
-    </section>
-  );
+<option value="ALL">สาขาวิชา: ทั้งหมด</option>
+{majorsList.map((m) => <option key={m} value={m}>{m}</option>)}
+</select>
+</div>
+</div>
+{filteredStudents.length === 0 ? (
+<div className="p-8 text-center text-xs text-slate-400">ไม่พบรายชื่อนักศึกษาที่ตรงกับเงื่อนไขตัวกรอง</div>
+) : (
+<div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+{filteredStudents.map((s) => (
+<div key={s.studentId} onClick={() => onSelectStudent(s.studentId)} className="p-3.5 px-4 hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer">
+<div className="min-w-0">
+<div className="flex items-center gap-2 flex-wrap">
+<span className="text-xs font-bold text-blue-700">{s.studentId}</span>
+<StatusBadge status={s.status} />
+</div>
+<p className="text-xs sm:text-sm font-semibold text-slate-900 truncate mt-0.5">{s.fullName}</p>
+<p className="text-[11px] text-slate-500 truncate">{s.department} • {s.major}</p>
+</div>
+<div className="text-right shrink-0">
+{s.backorderSize && s.status !== "pending" ? (
+<span className="text-xs font-bold text-orange-700">เก็บตก: {s.backorderSize}</span>
+) : (
+<span className="text-xs font-bold text-slate-800">ไซส์ {s.originalSize}</span>
+)}
+{s.updatedAt && <p className="text-[10px] text-slate-400 mt-0.5">{s.updatedAt}</p>}
+</div>
+</div>
+))}
+</div>
+)}
+</div>
+</section>
+);
 }
