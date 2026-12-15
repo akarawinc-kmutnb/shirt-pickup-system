@@ -65,15 +65,6 @@ export default function App() {
     if (found.status === 'picked' || found.status === 'backorder_pending') SoundFX.playErrorBuzz(); else SoundFX.playSuccessBeep();
     setSelectedStudentId(found.studentId);
   };
-  const handleConfirmPickup = async (studentId, isOverride, signatureDataUrl, dispensedSize = null) => {
-    const nowText = getCurrentThaiTime();
-    const prevStudents = students;
-    setStudents((prev) => prev.map((s) => s.studentId === studentId ? {
-      ...s,
-      status: 'picked',
-      backorderSize: dispensedSize || s.backorderSize,
-      isOverride,
-      signatureUrl: signatureDataUrl,
   const handleConfirmPickup = (studentId, isOverride, signatureDataUrl, dispensedSize = null) => {
     const target = students.find((s) => s.studentId === studentId);
     const finalSize = dispensedSize || (target?.status === 'backorder' ? target?.backorderSize : target?.originalSize) || '-';
@@ -104,6 +95,26 @@ export default function App() {
           } catch (err) {
             setStudents(prevStudents); SoundFX.playErrorBuzz(); notify(`บันทึกไม่สำเร็จ (ข้อมูลถูกคืนค่า): ${err.message}`, 'error');
           }
+        }
+      }
+    });
+  };
+  const handleRegisterBackorder = (studentId, backorderSize, backorderNote) => {
+    const target = students.find((s) => s.studentId === studentId);
+    openConfirm({
+      title: 'ยืนยันส่งคำขอรับเสื้อรอบเก็บตก',
+      subtitle: 'รหัสนักศึกษา ' + studentId,
+      message: `นักศึกษา: ${target?.fullName || studentId}\nขอรับเสื้อไซส์: ${backorderSize}${backorderNote ? '\nหมายเหตุ: ' + backorderNote : ''}\n\nส่งคำขอให้ Admin อนุมัติใช่หรือไม่?`,
+      variant: 'warning',
+      confirmText: 'ส่งคำขอเก็บตก',
+      onConfirm: async () => {
+        const nowText = getCurrentThaiTime();
+        const prevStudents = students;
+        setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: 'backorder_pending', backorderSize, backorderNote, updatedAt: nowText, staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
+        setSelectedStudentId(null); SoundFX.playSuccessBeep(); notify(`ส่งคำขอเก็บตกรหัส ${studentId} (รออนุมัติ) เรียบร้อย`, 'warning');
+        if (GoogleSheetsService.isConfigured()) {
+          try { await GoogleSheetsService.postAction({ action: 'registerBackorder', studentId, backorderSize, backorderNote, staffName: currentStaff.name, staffEmail: currentStaff.email }); }
+          catch (err) { setStudents(prevStudents); SoundFX.playErrorBuzz(); notify(`ลงทะเบียนเก็บตกไม่สำเร็จ: ${err.message}`, 'error'); }
         }
       }
     });
