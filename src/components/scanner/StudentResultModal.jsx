@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock } from 'lucide-react';
+import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock, PlusCircle } from 'lucide-react';
 import { SHIRT_SIZES } from '../../constants/mockData';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
 export default function StudentResultModal({ student, isAdmin, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onApproveBackorder, onConfirmBackorderDispense, onNotify }) {
   const [isOverridden, setIsOverridden] = useState(false);
+  const [showBackorderForm, setShowBackorderForm] = useState(false);
   const [backorderSize, setBackorderSize] = useState('L');
   const [backorderNote, setBackorderNote] = useState('');
   const [hasSigned, setHasSigned] = useState(false);
@@ -13,6 +14,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
   useEffect(() => {
     if (!student) return;
     setIsOverridden(false);
+    setShowBackorderForm(false);
     setBackorderSize(SHIRT_SIZES.includes(student.originalSize) ? student.originalSize : (student.backorderSize || 'L'));
     setBackorderNote(student.backorderNote || '');
     setHasSigned(false);
@@ -23,6 +25,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
   const isBackorderPending = student.status === 'backorder_pending';
   const isBackorderApproved = student.status === 'backorder';
   const needsBackorderRegistrationFirst = isUnassigned && student.status === "pending";
+  const canShowBackorderSection = student.status !== "picked" && (isUnassigned || isBackorderPending || isBackorderApproved);
   const unassignedClosed = isUnassigned && distributionSettings.unassignedSizePickupEnabled === false;
   const backorderClosed = isBackorderApproved && distributionSettings.backorderPickupEnabled === false;
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
@@ -66,7 +69,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
           {needsBackorderRegistrationFirst && (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-1">
               <p className="text-xs font-bold text-amber-900">⚠️ นักศึกษารายนี้ยังไม่ได้ระบุไซส์เสื้อ</p>
-              <p className="text-xs text-amber-800">กรุณากรอกไซส์เสื้อและลงทะเบียนเก็บตกด้านล่างก่อน ระบบจะขึ้นสถานะ <b>"รออนุมัติเก็บตก"</b> เพื่อให้ Admin รับรองก่อนจึงจะรับเสื้อได้</p>
+              <p className="text-xs text-amber-800">กรุณากดปุ่มลงทะเบียนเก็บตกด้านล่างเพื่อระบุไซส์เสื้อ ระบบจะขึ้นสถานะ <b>"รออนุมัติเก็บตก"</b> เพื่อให้ Admin รับรองก่อนจึงจะรับเสื้อได้</p>
             </div>
           )}
           {isBackorderPending && (
@@ -105,14 +108,22 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
               )}
             </div>
           )}
-          {student.status !== 'picked' && (
+          {canShowBackorderSection && (!showBackorderForm ? (
+            <button type="button" onClick={() => setShowBackorderForm(true)} className="w-full py-3 px-4 rounded-2xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 font-bold text-xs flex items-center justify-center gap-2 transition">
+              <PlusCircle className="w-4 h-4 text-orange-600" />
+              <span>{isUnassigned ? (student.status === "pending" ? "ลงทะเบียนเก็บตก / ระบุไซส์เสื้อ" : "แก้ไขข้อมูลลงทะเบียนเก็บตก") : "แก้ไขข้อมูลรอบเก็บตก"}</span>
+            </button>
+          ) : (
             <form onSubmit={(e) => { e.preventDefault(); onRegisterBackorder(student.studentId, backorderSize, backorderNote); }} className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
-              <p className="text-xs font-bold text-orange-900">{isUnassigned ? "กรอกไซส์เสื้อลงทะเบียนเก็บตก (ส่งให้ Admin อนุมัติ)" : "ลงทะเบียนเก็บตก / ขอเปลี่ยนไซส์"}</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-orange-900">{isUnassigned ? "กรอกไซส์เสื้อลงทะเบียนเก็บตก (ส่งให้ Admin อนุมัติ)" : "แก้ไขข้อมูลรอบเก็บตก"}</p>
+                <button type="button" onClick={() => setShowBackorderForm(false)} className="text-[11px] font-semibold text-slate-500 hover:text-slate-700">ปิด</button>
+              </div>
               <select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ขอรับไซส์ {sz}</option>)}</select>
               <input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="หมายเหตุ / เบอร์โทรติดต่อกลับ..." className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-xs" />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">{isUnassigned ? "ลงทะเบียนเก็บตก (รออนุมัติ)" : "บันทึกข้อมูลเก็บตก"}</button>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">{isUnassigned ? "บันทึกและส่งรออนุมัติ" : "บันทึกข้อมูลเก็บตก"}</button>
             </form>
-          )}
+          ))}
           {student.status === 'picked' && (
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
               <p className="text-sm font-bold text-emerald-900">รับเสื้อเรียบร้อยแล้ว (ไซส์ {student.backorderSize || student.originalSize})</p>
