@@ -1,24 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@layer base {
-  body {
-    font-family: 'Prompt', 'Sarabun', sans-serif;
-  }
-}
-
-#react-qr-reader {
-  border: none !important;
-  border-radius: 1rem;
-  overflow: hidden;
-  background: #0f172a;
-}
-#react-qr-reader video {
-  object-fit: cover !important;
-  border-radius: 1rem;
-  width: 100% !important;
-}
-#react-qr-reader__dashboard {
-  display: none !important;
-}
+@layer base { body { font-family: "Prompt", "Sarabun", sans-serif; } }
+#react-qr-reader { border: none !important; border-radius: 1rem; overflow: hidden; background: #0f172a; }
+#react-qr-reader video { object-fit: cover !important; border-radius: 1rem; width: 100% !important; }
+#react-qr-reader__dashboard { display: none !important; }
