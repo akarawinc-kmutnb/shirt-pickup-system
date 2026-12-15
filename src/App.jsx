@@ -49,18 +49,19 @@ export default function App() {
         data.admins.forEach((u) => {
           const idx = merged.findIndex((x) => x.email.toLowerCase() === u.email.toLowerCase());
           if (idx >= 0) merged[idx] = { ...merged[idx], ...u }; else merged.push(u);
-        });
-        localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(merged));
-        setStaffUsers(merged);
+      if (Array.isArray(data.admins)) {
+        localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(data.admins));
+        setStaffUsers(data.admins);
       }
       if (showMsg) notify("ซิงก์ข้อมูลสำเร็จ (" + (data.students?.length || 0) + " รายการ)", "success");
     } catch (err) { if (showMsg) notify(err.message, "error"); }
     finally { setIsSyncing(false); }
   }, [notify]);
   useEffect(() => { syncFromGoogleSheets(false); }, [syncFromGoogleSheets]);
-  const syncSchedule = (next) => {
+  const syncSchedule = async (next) => {
     setDistributionSettings(next);
-    GoogleSheetsService.postAction({ action: "updateSettings", docId: "daily_schedule", value: next }).catch((e) => notify(e.message, "error"));
+    try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "daily_schedule", value: next }); }
+    catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); }
   };
   const handleConfirmPickup = async (studentId, signature, isOverridden, dispensedSize) => {
     const target = students.find((s) => s.studentId === studentId); if (!target) return;
@@ -94,9 +95,9 @@ export default function App() {
         <div className="flex flex-col min-h-screen">
           <StaffHeader staff={currentStaff} isAdmin={isAdmin} isSyncing={isSyncing} onSyncNow={() => syncFromGoogleSheets(true)} activeView={activeView} onSwitchView={setActiveView} onLogout={() => { AuthService.logout(); setCurrentStaff(null); }} pickedCount={pickedCount} totalCount={students.length} closedGroupCount={0} />
           {activeView === "scanner" && <ScannerView students={students} onScanCode={(code) => { const f = students.find((s) => s.studentId.toLowerCase() === code.trim().toLowerCase()); if (f) setSelectedStudentId(f.studentId); else notify("ไม่พบรหัส " + code, "error"); }} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
-          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onUpdateReserveStock={(next) => { setInitialStock(next); GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองแล้ว", "success"); }} />}
+          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onUpdateReserveStock={async (next) => { setInitialStock(next); try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} />}
           {isAdmin && activeView === "settings" && <DailySettingsView distributionSettings={distributionSettings} onToggleGroup={(t, n) => { const key = t === "department" ? "departments" : "majors"; syncSchedule({ ...distributionSettings, [key]: { ...distributionSettings[key], [n]: !(distributionSettings[key][n] !== false) } }); }} onToggleBackorderPickup={() => syncSchedule({ ...distributionSettings, backorderPickupEnabled: !(distributionSettings.backorderPickupEnabled !== false) })} onToggleUnassignedPickup={() => syncSchedule({ ...distributionSettings, unassignedSizePickupEnabled: !(distributionSettings.unassignedSizePickupEnabled !== false) })} />}
-          {isAdmin && activeView === "roles" && <RoleManagementView users={staffUsers} currentStaff={currentStaff} onAddUser={(u) => { setStaffUsers(AuthService.addUserByAdmin(u)); GoogleSheetsService.postAction({ action: "upsertStaffUser", ...u }); notify("เพิ่มผู้ใช้แล้ว", "success"); }} onChangeRole={(id, r) => { setStaffUsers(AuthService.updateUserRole(id, r)); notify("เปลี่ยนสิทธิ์แล้ว", "success"); }} />}
+          {isAdmin && activeView === "roles" && <RoleManagementView users={staffUsers} currentStaff={currentStaff} onAddUser={async (u) => { try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", ...u }); await syncFromGoogleSheets(false); notify("เพิ่มผู้ใช้ลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} onChangeRole={async (id, r) => { const target = staffUsers.find((x) => x.id === id); if (!target) return; setStaffUsers(AuthService.updateUserRole(id, r)); try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", email: target.email, role: r }); notify("อัปเดตสิทธิ์ลงชีตแล้ว", "success"); } catch (e) { notify("อัปเดตสิทธิ์ไม่สำเร็จ: " + e.message, "error"); } }} />}
         </div>
       )}
       <StudentResultModal student={selectedStudent} isAdmin={isAdmin} distributionSettings={distributionSettings} onClose={() => setSelectedStudentId(null)} onConfirmPickup={handleConfirmPickup} onRegisterBackorder={handleRegisterBackorder} onConfirmBackorderDispense={handleConfirmBackorderDispense} onNotify={notify} />
