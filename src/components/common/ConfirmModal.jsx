@@ -21,7 +21,7 @@ export default function ConfirmModal({ modal, onClose }) {
   };
   return (
     <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
         <div className={`px-5 py-4 flex items-center justify-between gap-3 ${headerColors[variant] || headerColors.primary}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">

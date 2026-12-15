@@ -57,19 +57,25 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">สแกน QR Code / บาร์โค้ดบัตรนักศึกษา</h2>
-            <p className="text-xs text-slate-500">{cameraStatusText}</p>
+      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900">สแกน QR Code / บาร์โค้ดบัตรนักศึกษา</h2>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isCameraActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isCameraActive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+                {cameraStatusText}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">กดปุ่มด้านล่างเพื่อเปิดกล้องสแกนรหัสนักศึกษา</p>
           </div>
           {!isCameraActive ? (
-            <button type="button" onClick={startCamera} className="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-              <Camera className="w-4 h-4" /><span>เปิดกล้องสแกน</span>
+            <button type="button" onClick={startCamera} className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 shrink-0 transition">
+              <Camera className="w-4 h-4 shrink-0" /><span>เปิดกล้องสแกน</span>
             </button>
           ) : (
-            <button type="button" onClick={stopCamera} className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-              <StopCircle className="w-4 h-4" /><span>ปิดกล้อง</span>
+            <button type="button" onClick={stopCamera} className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md shadow-rose-600/20 shrink-0 transition">
+              <StopCircle className="w-4 h-4 shrink-0" /><span>ปิดกล้องสแกน</span>
             </button>
           )}
         </div>

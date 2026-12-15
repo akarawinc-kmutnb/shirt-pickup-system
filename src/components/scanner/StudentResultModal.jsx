@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock, PlusCircle, RefreshCw } from 'lucide-react';
+import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock, PlusCircle, RefreshCw, Lock } from 'lucide-react';
 import { SHIRT_SIZES } from '../../constants/mockData';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
@@ -39,6 +39,28 @@ export default function StudentResultModal({ student, students = [], initialStoc
     setBackorderNote(student.backorderNote || '');
   }, [student]);
 
+  const isUnspecified = student ? (student.originalSize === "ยังไม่ระบุ" || student.originalSize === "ไม่ได้กรอก") : false;
+  const isBackorderApproved = student ? (student.status === "backorder" && Boolean(student.backorderSize)) : false;
+  const isBackorderPicked = student ? (student.status === "picked" && Boolean(student.backorderSize)) : false;
+  const activeBackorderSize = isBackorderApproved ? (pickupSizeOverride || student.backorderSize) : "";
+  const activeStockRemaining = isBackorderApproved ? (remainingExtraStock[activeBackorderSize] ?? 0) : null;
+  const isStockEmptyForBackorder = isBackorderApproved && activeStockRemaining <= 0;
+
+  const clearSignature = () => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+    setHasSignature(false);
+    isDrawingRef.current = false;
+  };
+
+  useEffect(() => {
+    if (isStockEmptyForBackorder) {
+      clearSignature();
+    }
+  }, [isStockEmptyForBackorder]);
+
   const getPoint = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
@@ -48,6 +70,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
   };
 
   const startDraw = (e) => {
+    if (isStockEmptyForBackorder) return;
     isDrawingRef.current = true;
     const ctx = canvasRef.current.getContext('2d');
     const p = getPoint(e);
@@ -55,7 +78,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
   };
 
   const draw = (e) => {
-    if (!isDrawingRef.current) return;
+    if (!isDrawingRef.current || isStockEmptyForBackorder) return;
     e.preventDefault();
     const ctx = canvasRef.current.getContext('2d');
     ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#0f172a';
@@ -66,25 +89,10 @@ export default function StudentResultModal({ student, students = [], initialStoc
 
   const endDraw = () => { isDrawingRef.current = false; };
 
-  const clearSignature = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-    setHasSignature(false);
-  };
-
   if (!student) return null;
 
-  const isUnspecified = student.originalSize === 'ยังไม่ระบุ' || student.originalSize === 'ไม่ได้กรอก';
-  const isBackorderApproved = student.status === 'backorder' && Boolean(student.backorderSize);
-  const isBackorderPicked = student.status === 'picked' && Boolean(student.backorderSize);
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
   const isGroupBlocked = !groupCheck.allowed && !isOverrideUnlocked && student.status !== 'picked';
-
-  const activeBackorderSize = isBackorderApproved ? (pickupSizeOverride || student.backorderSize) : '';
-  const activeStockRemaining = isBackorderApproved ? (remainingExtraStock[activeBackorderSize] ?? 0) : null;
-  const isStockEmptyForBackorder = isBackorderApproved && activeStockRemaining <= 0;
-
   const canShowPickup = student.status !== 'picked' && (!isUnspecified || isBackorderApproved) && !isGroupBlocked && student.status !== 'backorder_pending';
   const canRegisterBackorder = student.status === 'pending' && isUnspecified;
 
@@ -195,7 +203,14 @@ export default function StudentResultModal({ student, students = [], initialStoc
                   {(isStockEmptyForBackorder || isChangingPickupSize) && (
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                       <label className="block text-[11px] font-bold text-slate-700">เลือกไซส์เสื้อที่จ่ายจริง (เช็กสต็อกสำรองคงเหลือ):</label>
-                      <select value={activeBackorderSize} onChange={(e) => setPickupSizeOverride(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                      <select
+                        value={activeBackorderSize}
+                        onChange={(e) => {
+                          setPickupSizeOverride(e.target.value);
+                          clearSignature();
+                        }}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                      >
                         {SHIRT_SIZES.map((sz) => {
                           const rem = remainingExtraStock[sz] ?? 0;
                           return <option key={sz} value={sz}>ไซส์ {sz} ({rem > 0 ? `เหลือ ${rem} ตัว` : "หมด - เหลือ 0 ตัว"})</option>;
@@ -207,22 +222,35 @@ export default function StudentResultModal({ student, students = [], initialStoc
               )}
 
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">ลงลายมือชื่อผู้รับเสื้อ</span>
-                <button type="button" onClick={clearSignature} className="text-xs font-bold text-rose-600 hover:underline">ล้างลายเซ็น</button>
+                <span className={`text-xs font-bold ${isStockEmptyForBackorder ? "text-slate-400" : "text-slate-800"}`}>ลงลายมือชื่อผู้รับเสื้อ</span>
+                {!isStockEmptyForBackorder && (
+                  <button type="button" onClick={clearSignature} className="text-xs font-bold text-rose-600 hover:underline">ล้างลายเซ็น</button>
+                )}
               </div>
-              <canvas
-                ref={canvasRef}
-                width={420}
-                height={150}
-                onMouseDown={startDraw}
-                onMouseMove={draw}
-                onMouseUp={endDraw}
-                onMouseLeave={endDraw}
-                onTouchStart={startDraw}
-                onTouchMove={draw}
-                onTouchEnd={endDraw}
-                className="w-full h-36 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 touch-none cursor-crosshair"
-              />
+              <div className="relative">
+                <canvas
+                  ref={canvasRef}
+                  width={420}
+                  height={150}
+                  onMouseDown={startDraw}
+                  onMouseMove={draw}
+                  onMouseUp={endDraw}
+                  onMouseLeave={endDraw}
+                  onTouchStart={startDraw}
+                  onTouchMove={draw}
+                  onTouchEnd={endDraw}
+                  className={`w-full h-36 rounded-2xl border-2 border-dashed transition ${isStockEmptyForBackorder ? "border-slate-200 bg-slate-100/80 pointer-events-none opacity-40" : "border-slate-300 bg-slate-50 touch-none cursor-crosshair"}`}
+                />
+                {isStockEmptyForBackorder && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center pointer-events-none">
+                    <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <p className="text-xs font-bold text-slate-700">ล็อกช่องเซ็นชื่อ (สต็อกไซส์ {activeBackorderSize} หมดแล้ว)</p>
+                    <p className="text-[11px] text-slate-500">กรุณาเปลี่ยนไซส์ที่มีของเหลือด้านบนก่อนจึงจะเซ็นชื่อได้</p>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 disabled={!hasSignature || isStockEmptyForBackorder}
