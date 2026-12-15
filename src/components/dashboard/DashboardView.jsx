@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Download, Save, Search, RotateCcw } from 'lucide-react';
 import { SHIRT_SIZES } from '../../constants/mockData';
 import StatusBadge from '../common/StatusBadge';
-export default function DashboardView({ students, initialStock, isAdmin, onSelectStudent, onUpdateReserveStock }) {
+export default function DashboardView({ students, initialStock, isAdmin, isSaving, onRequestConfirm, onSelectStudent, onUpdateReserveStock }) {
   const [draftStock, setDraftStock] = useState(initialStock);
   const [editingStock, setEditingStock] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,7 +61,7 @@ export default function DashboardView({ students, initialStock, isAdmin, onSelec
             {isAdmin && (!editingStock ? (
               <button onClick={() => { setDraftStock(initialStock); setEditingStock(true); }} className="px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">ตั้งจำนวนเสื้อสำรอง</button>
             ) : (
-              <button onClick={() => { onUpdateReserveStock(draftStock); setEditingStock(false); }} className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><Save className="w-3.5 h-3.5" /> บันทึกลงชีต</button>
+              <button disabled={isSaving} onClick={() => onRequestConfirm({ title: "ยืนยันบันทึกจำนวนเสื้อสำรอง?", message: "ต้องการบันทึกจำนวนสต็อกเสื้อสำรองตั้งต้นลงใน Google Sheets ใช่หรือไม่?", confirmText: "บันทึกลงชีต", action: () => { onUpdateReserveStock(draftStock); setEditingStock(false); } })} className="px-3 py-2 rounded-xl bg-emerald-600 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1"><Save className="w-3.5 h-3.5" /> บันทึกลงชีต</button>
             ))}
             <button onClick={exportCsv} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" /> Export CSV ({filteredStudents.length})</button>
           </div>

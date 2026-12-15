@@ -3,7 +3,7 @@ import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock, PlusCircle } fro
 import { SHIRT_SIZES } from '../../constants/mockData';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
-export default function StudentResultModal({ student, isAdmin, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onApproveBackorder, onConfirmBackorderDispense, onNotify }) {
+export default function StudentResultModal({ student, isAdmin, isSaving, distributionSettings, onRequestConfirm, onClose, onConfirmPickup, onRegisterBackorder, onApproveBackorder, onConfirmBackorderDispense, onNotify }) {
   const [isOverridden, setIsOverridden] = useState(false);
   const [showBackorderForm, setShowBackorderForm] = useState(false);
   const [backorderSize, setBackorderSize] = useState('L');
@@ -55,12 +55,42 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
     canvasRef.current.getContext("2d").clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     setHasSigned(false);
   };
+  const handlePickupClick = () => {
+    if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning");
+    const sigData = canvasRef.current.toDataURL("image/png");
+    if (isBackorderApproved) {
+      const sz = student.backorderSize || student.originalSize;
+      onRequestConfirm({
+        title: "ยืนยันการจ่ายเสื้อรอบเก็บตก?",
+        message: `นักศึกษา: ${student.fullName} (${student.studentId})\nไซส์ที่จะจ่าย: ${sz}\n\nเมื่อยืนยันแล้วจะบันทึกการรับเสื้อลง Google Sheets ทันที`,
+        confirmText: "ยืนยันรับเสื้อ",
+        action: () => onConfirmBackorderDispense(student.studentId, sigData, isOverridden)
+      });
+    } else {
+      onRequestConfirm({
+        title: "ยืนยันการรับเสื้อนักศึกษา?",
+        message: `นักศึกษา: ${student.fullName} (${student.studentId})\nไซส์ที่จะจ่าย: ${student.originalSize}\n\nเมื่อยืนยันแล้วจะบันทึกการรับเสื้อลง Google Sheets ทันที`,
+        confirmText: "ยืนยันรับเสื้อ",
+        action: () => onConfirmPickup(student.studentId, sigData, isOverridden, student.originalSize)
+      });
+    }
+  };
+  const handleBackorderSubmit = (e) => {
+    e.preventDefault();
+    onRequestConfirm({
+      title: "ยืนยันลงทะเบียนเก็บตก?",
+      message: `นักศึกษา: ${student.fullName} (${student.studentId})\nไซส์ที่ขอรับ: ${backorderSize}${backorderNote ? `\nหมายเหตุ: ${backorderNote}` : ""}\n\nต้องการบันทึกข้อมูลนี้ลงระบบใช่หรือไม่?`,
+      confirmText: "ยืนยันบันทึก",
+      variant: "purple",
+      action: () => onRegisterBackorder(student.studentId, backorderSize, backorderNote)
+    });
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/75 backdrop-blur-sm p-0 sm:p-4">
       <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div><span className="text-[11px] text-slate-400">รหัสนักศึกษา</span><h3 className="font-mono text-lg font-bold">{student.studentId}</h3></div>
-          <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} disabled={isSaving} className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-5 overflow-y-auto space-y-4">
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
@@ -84,7 +114,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
                 </div>
               </div>
               {isAdmin && (
-                <button type="button" onClick={() => onApproveBackorder(student.studentId)} className="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                <button type="button" disabled={isSaving} onClick={() => onRequestConfirm({ title: "ยืนยันรับรองคำขอเก็บตก?", message: `อนุมัติให้นักศึกษา ${student.fullName} (${student.studentId})\nรับเสื้อรอบเก็บตก ไซส์ ${student.backorderSize}`, confirmText: "อนุมัติคำขอ", variant: "purple", action: () => onApproveBackorder(student.studentId) })} className="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
                   <ShieldCheck className="w-4 h-4" /><span>Admin รับรองคำขอเก็บตกนี้ (อนุมัติให้รับเสื้อได้)</span>
                 </button>
               )}
@@ -102,27 +132,26 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
                 <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-700">ลงลายมือชื่อผู้รับเสื้อ *</span><button type="button" onClick={clearSig} className="text-[11px] text-rose-600 font-semibold">ล้างลายเซ็น</button></div>
                 <canvas ref={canvasRef} width={450} height={120} onMouseDown={startDraw} onMouseMove={moveDraw} onMouseUp={endDraw} onMouseLeave={endDraw} onTouchStart={startDraw} onTouchMove={moveDraw} onTouchEnd={endDraw} className="w-full h-28 bg-white rounded-xl border border-slate-200 touch-none cursor-crosshair" />
               </div>
-              {isBackorderApproved ? (
-                <button type="button" onClick={() => { if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning"); onConfirmBackorderDispense(student.studentId, canvasRef.current.toDataURL("image/png"), isOverridden); }} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>ยืนยันรับเสื้อรอบเก็บตก (ไซส์ {student.backorderSize || student.originalSize})</span></button>
-              ) : (
-                <button type="button" onClick={() => { if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning"); onConfirmPickup(student.studentId, canvasRef.current.toDataURL("image/png"), isOverridden, student.originalSize); }} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>ยืนยันการรับเสื้อ (ไซส์ {student.originalSize})</span></button>
-              )}
+              <button type="button" disabled={isSaving} onClick={handlePickupClick} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2">
+                <Check className="w-5 h-5" />
+                <span>{isBackorderApproved ? `ยืนยันรับเสื้อรอบเก็บตก (ไซส์ ${student.backorderSize || student.originalSize})` : `ยืนยันการรับเสื้อ (ไซส์ ${student.originalSize})`}</span>
+              </button>
             </div>
           )}
           {canShowBackorderSection && (!showBackorderForm ? (
-            <button type="button" onClick={() => setShowBackorderForm(true)} className="w-full py-3 px-4 rounded-2xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 font-bold text-xs flex items-center justify-center gap-2 transition">
+            <button type="button" disabled={isSaving} onClick={() => setShowBackorderForm(true)} className="w-full py-3 px-4 rounded-2xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 font-bold text-xs flex items-center justify-center gap-2 transition">
               <PlusCircle className="w-4 h-4 text-orange-600" />
               <span>{isUnassigned ? (student.status === "pending" ? "ลงทะเบียนเก็บตก / ระบุไซส์เสื้อ" : "แก้ไขข้อมูลลงทะเบียนเก็บตก") : "แก้ไขข้อมูลรอบเก็บตก"}</span>
             </button>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); onRegisterBackorder(student.studentId, backorderSize, backorderNote); }} className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
+            <form onSubmit={handleBackorderSubmit} className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-orange-900">{isUnassigned ? "กรอกไซส์เสื้อลงทะเบียนเก็บตก (ส่งให้ Admin อนุมัติ)" : "แก้ไขข้อมูลรอบเก็บตก"}</p>
                 <button type="button" onClick={() => setShowBackorderForm(false)} className="text-[11px] font-semibold text-slate-500 hover:text-slate-700">ปิด</button>
               </div>
               <select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ขอรับไซส์ {sz}</option>)}</select>
               <input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="หมายเหตุ / เบอร์โทรติดต่อกลับ..." className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-xs" />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">{isUnassigned ? "บันทึกและส่งรออนุมัติ" : "บันทึกข้อมูลเก็บตก"}</button>
+              <button type="submit" disabled={isSaving} className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-bold text-xs">{isUnassigned ? "บันทึกและส่งรออนุมัติ" : "บันทึกข้อมูลเก็บตก"}</button>
             </form>
           ))}
           {student.status === 'picked' && (

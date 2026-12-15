@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Search, ShieldCheck, CheckCheck, Clock, CheckCircle2 } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
-export default function BackorderApprovalView({ students, onSelectStudent, onApproveBackorder, onApproveAllBackorders }) {
+export default function BackorderApprovalView({ students, isSaving, onRequestConfirm, onSelectStudent, onApproveBackorder, onApproveAllBackorders }) {
   const [query, setQuery] = useState('');
-  const [isApprovingAll, setIsApprovingAll] = useState(false);
   const pendingList = useMemo(() => {
     const q = query.trim().toLowerCase();
     return students.filter((s) => s.status === "backorder_pending" && (!q || s.studentId.toLowerCase().includes(q) || s.fullName.toLowerCase().includes(q) || s.department.toLowerCase().includes(q) || (s.backorderSize || "").toLowerCase().includes(q)));
@@ -12,11 +11,15 @@ export default function BackorderApprovalView({ students, onSelectStudent, onApp
     const q = query.trim().toLowerCase();
     return students.filter((s) => s.status === "backorder" && (!q || s.studentId.toLowerCase().includes(q) || s.fullName.toLowerCase().includes(q) || s.department.toLowerCase().includes(q) || (s.backorderSize || "").toLowerCase().includes(q)));
   }, [students, query]);
-  const handleApproveAllClick = async () => {
-    if (pendingList.length === 0 || isApprovingAll) return;
-    setIsApprovingAll(true);
-    try { await onApproveAllBackorders(pendingList.map((s) => s.studentId)); }
-    finally { setIsApprovingAll(false); }
+  const handleApproveAllClick = () => {
+    if (pendingList.length === 0 || isSaving) return;
+    onRequestConfirm({
+      title: "ยืนยันอนุมัติเก็บตกทั้งหมด?",
+      message: `คุณกำลังจะรับรองคำขอเก็บตกทั้งหมด ${pendingList.length} รายการ\nเมื่อยืนยันแล้วนักศึกษาทั้งหมดจะสามารถเซ็นรับเสื้อได้ทันที`,
+      confirmText: `อนุมัติทั้งหมด (${pendingList.length} คน)`,
+      variant: "purple",
+      action: () => onApproveAllBackorders(pendingList.map((s) => s.studentId))
+    });
   };
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
@@ -27,9 +30,9 @@ export default function BackorderApprovalView({ students, onSelectStudent, onApp
             <p className="text-xs text-slate-500">ตรวจสอบและรับรองไซส์เสื้อของนักศึกษาที่ไม่ได้ระบุไซส์ เพื่อเปิดให้สแกนรับเสื้อได้</p>
           </div>
           {pendingList.length > 0 && (
-            <button type="button" onClick={handleApproveAllClick} disabled={isApprovingAll} className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <button type="button" onClick={handleApproveAllClick} disabled={isSaving} className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
               <CheckCheck className="w-4 h-4" />
-              <span>{isApprovingAll ? "กำลังอนุมัติทั้งหมด..." : `อนุมัติทั้งหมด (${pendingList.length} คน)`}</span>
+              <span>อนุมัติทั้งหมด ({pendingList.length} คน)</span>
             </button>
           )}
         </div>
@@ -59,7 +62,7 @@ export default function BackorderApprovalView({ students, onSelectStudent, onApp
                   {s.backorderNote && <p className="text-[11px] text-orange-700 mt-0.5">หมายเหตุ: {s.backorderNote}</p>}
                   <p className="text-[10px] text-slate-400 mt-0.5">บันทึกเมื่อ {s.updatedAt} • โดย {s.staffName}</p>
                 </div>
-                <button type="button" onClick={() => onApproveBackorder(s.studentId)} className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0">
+                <button type="button" disabled={isSaving} onClick={() => onRequestConfirm({ title: "ยืนยันรับรองคำขอเก็บตก?", message: `อนุมัติให้นักศึกษา ${s.fullName} (${s.studentId})\nรับเสื้อรอบเก็บตก ไซส์ ${s.backorderSize}`, confirmText: "รับรอง / อนุมัติ", variant: "purple", action: () => onApproveBackorder(s.studentId) })} className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                   <span>รับรอง / อนุมัติ</span>
                 </button>
