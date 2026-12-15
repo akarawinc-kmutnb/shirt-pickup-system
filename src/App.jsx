@@ -181,9 +181,9 @@ export default function App() {
       <SavingOverlay isSaving={isSaving} text={savingText} />
       <ConfirmDialog dialog={confirmDialog} onCancel={() => setConfirmDialog(null)} onConfirm={() => { const act = confirmDialog?.action; setConfirmDialog(null); if (act) act(); }} />
       {!currentStaff ? <AuthGate onAuthenticated={(s, prefetchedData) => { setCurrentStaff(s); if (prefetchedData) applySheetData(prefetchedData); else syncFromGoogleSheets(true); }} onNotify={notify} /> : (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col lg:flex-row">
           <StaffHeader staff={currentStaff} activeView={activeView} onSwitchView={setActiveView} onLogout={() => { AuthService.logout(); setCurrentStaff(null); }} onSync={() => syncFromGoogleSheets(true)} isSyncing={isSyncing} isSheetsConnected={GoogleSheetsService.isConfigured()} pickedCount={students.filter((s) => s.status === "picked").length} totalCount={students.length} pendingApprovalCount={pendingApprovalCount} />
-          <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
+          <main className="flex-1 min-w-0 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
             {activeView === "scanner" && <ScannerView students={students} distributionSettings={distributionSettings} onScanCode={(c) => { const f = students.find((s) => s.studentId.toLowerCase() === c.toLowerCase()); if (f) setSelectedStudentId(f.studentId); else { SoundFX.playErrorBuzz(); notify("ไม่พบรหัส " + c, "error"); } }} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
             {activeView === "approvals" && isAdmin && <BackorderApprovalView students={students} onApproveBackorder={handleApproveBackorder} onApproveAllBackorders={handleApproveAllBackorders} onSelectStudent={setSelectedStudentId} />}
             {activeView === "dashboard" && isAdmin && <DashboardView students={students} initialStock={initialStock} onSaveInitialStock={handleSaveInitialStock} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
