@@ -151,18 +151,20 @@ export default function StudentResultModal({ student, students = [], initialStoc
                   <button type="button" disabled={!hasSignature || isBackorderStockOut} onClick={handleConfirmWithSig} className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /><span>{isBackorderStockOut ? 'กรุณาเปลี่ยนไซส์ที่มีในสต็อกก่อน' : `ยืนยันรับเสื้อ (${effectivePickupSize})`}</span></button>
                 </div>
               )}
-              <div className="pt-1">
-                {!isBackorderFormOpen ? (
-                  <button type="button" onClick={() => setIsBackorderFormOpen(true)} className="w-full py-3 px-4 rounded-xl border-2 border-orange-300 bg-orange-50/70 hover:bg-orange-100 text-orange-900 font-bold text-xs flex items-center justify-center gap-2"><PlusCircle className="w-4 h-4" /><span>{isUnspecified ? 'ลงทะเบียนขอรับเสื้อรอบเก็บตก (รออนุมัติ)' : 'ขอเปลี่ยนไซส์ / ลงทะเบียนเก็บตก'}</span></button>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 space-y-3">
-                    <p className="text-xs font-bold text-orange-950">ส่งคำขอรับเสื้อรอบเก็บตก (Admin ต้องอนุมัติก่อนจึงรับเสื้อได้)</p>
-                    <div><label className="block text-[11px] font-bold mb-1">ไซส์ที่ต้องการขอรับ</label><select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ไซส์ {sz}</option>)}</select></div>
-                    <div><label className="block text-[11px] font-bold mb-1">หมายเหตุ / เบอร์ติดต่อ</label><input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="เช่น ไม่ได้กรอกไซส์ตอนแรก / ขอเปลี่ยนไซส์" className="w-full px-3 py-2.5 rounded-xl border bg-white text-xs" /></div>
-                    <div className="flex gap-2"><button type="button" onClick={() => setIsBackorderFormOpen(false)} className="flex-1 py-2.5 rounded-xl border bg-white text-xs font-semibold">ยกเลิก</button><button type="button" onClick={() => onRegisterBackorder(student.studentId, backorderSize, backorderNote)} className="flex-1 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold">ส่งคำขอเก็บตก</button></div>
-                  </div>
-                )}
-              </div>
+              {student.status === 'pending' && (
+                <div className="pt-1">
+                  {!isBackorderFormOpen ? (
+                    <button type="button" onClick={() => setIsBackorderFormOpen(true)} className="w-full py-3 px-4 rounded-xl border-2 border-orange-300 bg-orange-50/70 hover:bg-orange-100 text-orange-900 font-bold text-xs flex items-center justify-center gap-2"><PlusCircle className="w-4 h-4" /><span>{isUnspecified ? 'ลงทะเบียนขอรับเสื้อรอบเก็บตก (รออนุมัติ)' : 'ขอเปลี่ยนไซส์ / ลงทะเบียนเก็บตก'}</span></button>
+                  ) : (
+                    <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 space-y-3">
+                      <p className="text-xs font-bold text-orange-950">ส่งคำขอรับเสื้อรอบเก็บตก (Admin ต้องอนุมัติก่อนจึงรับเสื้อได้)</p>
+                      <div><label className="block text-[11px] font-bold mb-1">ไซส์ที่ต้องการขอรับ</label><select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ไซส์ {sz}</option>)}</select></div>
+                      <div><label className="block text-[11px] font-bold mb-1">หมายเหตุ / เบอร์ติดต่อ</label><input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="เช่น ไม่ได้กรอกไซส์ตอนแรก / ขอเปลี่ยนไซส์" className="w-full px-3 py-2.5 rounded-xl border bg-white text-xs" /></div>
+                      <div className="flex gap-2"><button type="button" onClick={() => setIsBackorderFormOpen(false)} className="flex-1 py-2.5 rounded-xl border bg-white text-xs font-semibold">ยกเลิก</button><button type="button" onClick={() => onRegisterBackorder(student.studentId, backorderSize, backorderNote)} className="flex-1 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold">ส่งคำขอเก็บตก</button></div>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
