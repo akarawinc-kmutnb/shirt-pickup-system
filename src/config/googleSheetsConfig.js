@@ -1,1 +1,8 @@
-export const GOOGLE_SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbz-t357b7L4o5M99X511sR1bF2Z0m2B3-P9R-W5A1d42nC_aR_Y_kX_L_123456789/exec';
+export const DEFAULT_GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyGj3wyIwdhehoiQinpBTZfr6NQ6BByJK9w8sLy7k5RLBCPrHO1KiH4g7_-wiP5rKz2vA/exec";
+export function getGoogleSheetsApiUrl() {
+  try {
+    const saved = localStorage.getItem('custom_google_sheets_api_url');
+    if (saved && saved.startsWith('https://script.google.com/macros/s/')) return saved.trim();
+  } catch (e) {}
+  return DEFAULT_GOOGLE_SHEETS_API_URL;
+}

@@ -1,7 +1,4 @@
-export function getCurrentThaiTime() {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
-}
+export function getCurrentThaiTime() { const now = new Date(); return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`; }
 export function checkGroupAllowedToday(student, settings) {
   const deptAllowed = settings.departments[student.department] !== false;
   const majorAllowed = settings.majors[student.major] !== false;

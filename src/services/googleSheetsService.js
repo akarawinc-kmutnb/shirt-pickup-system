@@ -1,20 +1,24 @@
-import { GOOGLE_SHEETS_API_URL } from '../config/googleSheetsConfig';
+import { getGoogleSheetsApiUrl } from '../config/googleSheetsConfig';
 export const GoogleSheetsService = {
   isConfigured() {
-    return Boolean(GOOGLE_SHEETS_API_URL && GOOGLE_SHEETS_API_URL.startsWith('https://script.google.com/macros/s/'));
+    const url = getGoogleSheetsApiUrl();
+    return Boolean(url && url.startsWith('https://script.google.com/macros/s/') && !url.includes('123456789'));
   },
   async fetchAllData() {
-    if (!this.isConfigured()) throw new Error('ยังไม่ได้ตั้งค่า GOOGLE_SHEETS_API_URL');
-    const res = await fetch(`${GOOGLE_SHEETS_API_URL}?action=getAllData&_t=${Date.now()}`, { method: 'GET' });
+    const url = getGoogleSheetsApiUrl();
+    if (!this.isConfigured()) throw new Error('ยังไม่ได้ตั้งค่าลิงก์ Google Apps Script Web App URL (กรุณากดตั้งค่าลิงก์ด้านล่างปุ่ม Login)');
+    const res = await fetch(`${url}?action=getAllData&_t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ไม่สามารถเชื่อมต่อ Google Sheets ได้`);
     const data = await res.json();
     if (data.status === 'error') throw new Error(data.message || 'เกิดข้อผิดพลาดจาก Google Sheets');
     return data;
   },
   async postAction(payload) {
-    if (!this.isConfigured()) throw new Error('ยังไม่ได้ตั้งค่า GOOGLE_SHEETS_API_URL');
-    const res = await fetch(GOOGLE_SHEETS_API_URL, {
+    const url = getGoogleSheetsApiUrl();
+    if (!this.isConfigured()) throw new Error('ยังไม่ได้ตั้งค่าลิงก์ Google Apps Script Web App URL');
+    const res = await fetch(url, {
       method: 'POST',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
