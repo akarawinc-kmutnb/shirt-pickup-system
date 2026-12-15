@@ -1,17 +1,20 @@
 import { STORAGE_KEYS, DEFAULT_STAFF_USERS } from '../constants/mockData';
+
 export const AuthService = {
   init() {
     if (!localStorage.getItem(STORAGE_KEYS.STAFF_USERS)) {
       localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(DEFAULT_STAFF_USERS));
     }
   },
-  getUsers() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.STAFF_USERS)) || DEFAULT_STAFF_USERS; } catch { return DEFAULT_STAFF_USERS; }
-  },
-  syncUsersFromSheets(sheetUsers) {
-    if (Array.isArray(sheetUsers) && sheetUsers.length > 0) {
-      localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(sheetUsers));
+  syncUsersFromSheets(users) {
+    if (Array.isArray(users) && users.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(users));
     }
+  },
+  getUsers() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.STAFF_USERS)) || DEFAULT_STAFF_USERS;
+    } catch { return DEFAULT_STAFF_USERS; }
   },
   getCurrentStaff() {
     try {
@@ -29,13 +32,14 @@ export const AuthService = {
       sessionStorage.setItem(STORAGE_KEYS.STAFF_SESSION, JSON.stringify(payload));
       localStorage.removeItem(STORAGE_KEYS.STAFF_SESSION);
     }
-    return payload;
   },
   loginWithList(email, password, usersList, remember = true) {
     const normalized = email.trim().toLowerCase();
     const user = usersList.find((u) => u.email.toLowerCase() === normalized && String(u.password) === String(password));
     if (!user) throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
-    return this.saveSession({ id: user.id, name: user.name, email: user.email, role: user.role || 'staff' }, remember);
+    const payload = { id: user.id, name: user.name, email: user.email, role: user.role || 'staff' };
+    this.saveSession(payload, remember);
+    return payload;
   },
   logout() {
     localStorage.removeItem(STORAGE_KEYS.STAFF_SESSION);

@@ -10,8 +10,10 @@ export const SoundFX = {
   },
   playSuccessBeep() {
     try {
-      const ctx = this.getContext(); if (!ctx) return;
-      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      const ctx = this.getContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(1318.5, ctx.currentTime + 0.08);
@@ -19,13 +21,15 @@ export const SoundFX = {
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(); osc.stop(ctx.currentTime + 0.16);
-    } catch (e) {}
+    } catch {}
   },
   playErrorBuzz() {
     try {
-      const ctx = this.getContext(); if (!ctx) return;
+      const ctx = this.getContext();
+      if (!ctx) return;
       [0, 0.18].forEach((offset) => {
-        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(180, ctx.currentTime + offset);
         gain.gain.setValueAtTime(0.22, ctx.currentTime + offset);
@@ -33,6 +37,6 @@ export const SoundFX = {
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.14);
       });
-    } catch (e) {}
+    } catch {}
   }
 };
