@@ -11,16 +11,18 @@ export default function DashboardView({ students, initialStock, onSaveInitialSto
   const [filterMajor, setFilterMajor] = useState('ALL');
   const stats = useMemo(() => {
     const bySize = {}; SHIRT_SIZES.forEach((sz) => { bySize[sz] = { preReserved: 0, prePicked: 0, extraPicked: 0, backorder: 0 }; });
-    let picked = 0, backorder = 0, pendingApproval = 0, unspecified = 0;
+    let picked = 0, backorder = 0, pendingApproval = 0, unspecifiedNotRegistered = 0, reservedUnpicked = 0, backorderUnpicked = 0;
     students.forEach((s) => {
       const isUn = s.originalSize === "ยังไม่ระบุ" || s.originalSize === "ไม่ได้กรอก";
-      if (isUn) unspecified++;
+      if (isUn && s.status === "pending") unspecifiedNotRegistered++;
+      if (!isUn && s.status === "pending") reservedUnpicked++;
+      if (s.status === "backorder" || s.status === "backorder_pending") backorderUnpicked++;
       if (s.status === "picked") picked++; else if (s.status === "backorder_pending") pendingApproval++; else if (s.status === "backorder") backorder++;
       if (bySize[s.originalSize]) { bySize[s.originalSize].preReserved++; if (s.status === "picked" && (!s.backorderSize || s.backorderSize === s.originalSize)) bySize[s.originalSize].prePicked++; }
       if (s.status === "picked" && s.backorderSize && (isUn || s.backorderSize !== s.originalSize) && bySize[s.backorderSize]) bySize[s.backorderSize].extraPicked++;
       if ((s.status === "backorder" || s.status === "backorder_pending") && s.backorderSize && bySize[s.backorderSize]) bySize[s.backorderSize].backorder++;
     });
-    return { total: students.length, picked, pending: students.length - picked, backorder, pendingApproval, unspecified, bySize };
+    return { total: students.length, picked, pending: students.length - picked, backorder, pendingApproval, unspecifiedNotRegistered, reservedUnpicked, backorderUnpicked, bySize };
   }, [students]);
   const departmentsList = useMemo(() => Array.from(new Set(students.map((s) => s.department).filter(Boolean))).sort(), [students]);
   const majorsList = useMemo(() => {
@@ -52,10 +54,10 @@ export default function DashboardView({ students, initialStock, onSaveInitialSto
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-3xl p-4 border"><p className="text-xs text-slate-500">นักศึกษาทั้งหมด</p><p className="text-2xl font-extrabold">{stats.total}</p></div>
-        <div className="bg-white rounded-3xl p-4 border"><p className="text-xs text-emerald-700">รับเสื้อแล้ว</p><p className="text-2xl font-extrabold text-emerald-700">{stats.picked}</p></div>
-        <div className="bg-white rounded-3xl p-4 border"><p className="text-xs text-purple-700">รออนุมัติ / เก็บตก</p><p className="text-2xl font-extrabold text-purple-700">{stats.pendingApproval} / {stats.backorder}</p></div>
-        <div className="bg-white rounded-3xl p-4 border"><p className="text-xs text-slate-500">ไม่ระบุไซส์</p><p className="text-2xl font-extrabold">{stats.unspecified}</p></div>
+        <div className="bg-white rounded-3xl p-4 border"><p className="text-xs text-slate-500">นักศึกษาทั้งหมด</p><p className="text-2xl font-extrabold text-slate-900 mt-0.5">{stats.total}</p><p className="text-[11px] text-slate-400 mt-1">รับเสื้อแล้ว {stats.picked} คน</p></div>
+        <div className="bg-white rounded-3xl p-4 border border-blue-200 bg-blue-50/30"><p className="text-xs font-semibold text-blue-800">จองแล้ว (ยังไม่มารับ)</p><p className="text-2xl font-extrabold text-blue-700 mt-0.5">{stats.reservedUnpicked}</p><p className="text-[11px] text-blue-600/80 mt-1">รอรับจากยอดจองรอบแรก</p></div>
+        <div className="bg-white rounded-3xl p-4 border border-orange-200 bg-orange-50/30"><p className="text-xs font-semibold text-orange-800">ลงเก็บตก (ยังไม่มารับ)</p><p className="text-2xl font-extrabold text-orange-700 mt-0.5">{stats.backorderUnpicked}</p><p className="text-[11px] text-orange-700/80 mt-1">รออนุมัติ {stats.pendingApproval} • อนุมัติแล้ว {stats.backorder}</p></div>
+        <div className="bg-white rounded-3xl p-4 border border-amber-200 bg-amber-50/30"><p className="text-xs font-semibold text-amber-800">ไม่ระบุไซส์ (ยังไม่ลงเก็บตก)</p><p className="text-2xl font-extrabold text-amber-700 mt-0.5">{stats.unspecifiedNotRegistered}</p><p className="text-[11px] text-amber-700/80 mt-1">ยังไม่เคยระบุไซส์และยังไม่ลงเก็บตก</p></div>
       </div>
       <div className="bg-white rounded-3xl border overflow-hidden">
         <div className="p-4 bg-slate-50 border-b flex justify-between items-center"><h3 className="text-sm font-bold">ตารางแยกสต็อก 2 ส่วน (ซิงก์ Google Sheets)</h3><div className="flex gap-2"><button onClick={() => onSaveInitialStock(draftStock)} className="py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">บันทึกสต็อกสำรอง</button><button onClick={exportCSV} className="py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center gap-1"><Download className="w-3.5 h-3.5" /><span>CSV</span></button></div></div>
