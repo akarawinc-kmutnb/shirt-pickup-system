@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-export default function DailySettingsView({ students, settings, onUpdateSettings }) {
+export default function DailySettingsView({ students, settings, onUpdateSettings, onConfirm }) {
   const groups = useMemo(() => {
     const map = {};
     students.forEach((s) => { if (!map[s.department]) map[s.department] = new Set(); map[s.department].add(s.major); });
@@ -8,8 +8,19 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
   const toggleDept = (dept) => onUpdateSettings({ ...settings, departments: { ...settings.departments, [dept]: !(settings.departments?.[dept] !== false) } });
   const toggleMajor = (major) => onUpdateSettings({ ...settings, majors: { ...settings.majors, [major]: !(settings.majors?.[major] !== false) } });
   const setAllDepts = (val) => {
-    const next = {}; groups.forEach((g) => { next[g.dept] = val; });
-    onUpdateSettings({ ...settings, departments: next });
+    const applyAll = () => {
+      const next = {}; groups.forEach((g) => { next[g.dept] = val; });
+      onUpdateSettings({ ...settings, departments: next });
+    };
+    if (onConfirm) {
+      onConfirm({
+        title: val ? 'ยืนยันเปิดรับเสื้อทุกภาควิชา' : 'ยืนยันปิดรับเสื้อทุกภาควิชา',
+        message: val ? 'ต้องการเปิดสิทธิ์การจ่ายเสื้อให้ครบทั้ง ' + groups.length + ' ภาควิชาใช่หรือไม่?' : 'ต้องการปิดสิทธิ์การจ่ายเสื้อชั่วคราวทั้ง ' + groups.length + ' ภาควิชาใช่หรือไม่?',
+        variant: val ? 'success' : 'danger',
+        confirmText: val ? 'เปิดทั้งหมด' : 'ปิดทั้งหมด',
+        onConfirm: applyAll
+      });
+    } else { applyAll(); }
   };
   return (
     <div className="space-y-4">

@@ -37,7 +37,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
       if (sheetUsers.length > 0) { AuthService.syncUsersFromSheets(sheetUsers); users = sheetUsers; }
       const staff = AuthService.loginWithList(email, password, users, remember);
       SoundFX.playSuccessBeep(); onNotify(`ยินดีต้อนรับ ${staff.name}`, 'success'); onAuthenticated(staff);
-    } catch (err) { SoundFX.playErrorBuzz(); onNotify(err.message, 'error'); } finally { setIsLoading(false); }
+    } catch (err) { SoundFX.playErrorBuzz(); onNotify(err.message, 'error', 'เข้าสู่ระบบไม่สำเร็จ'); } finally { setIsLoading(false); }
   };
   const handleRegisterSubmit = async (e) => {
     e.preventDefault(); setIsLoading(true);
@@ -48,7 +48,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
       }
       const staff = AuthService.saveSession({ id: `staff-${Date.now()}`, name: regName.trim(), email: normalized, role: 'staff' }, true);
       SoundFX.playSuccessBeep(); onNotify(`สร้างบัญชีสำเร็จ: ${staff.name}`, 'success'); onAuthenticated(staff);
-    } catch (err) { SoundFX.playErrorBuzz(); onNotify(err.message, 'error'); } finally { setIsLoading(false); }
+    } catch (err) { SoundFX.playErrorBuzz(); onNotify(err.message, 'error', 'ลงทะเบียนไม่สำเร็จ'); } finally { setIsLoading(false); }
   };
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
