@@ -15,7 +15,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
     if (!student) return;
     setIsOverridden(false);
     setShowBackorderForm(false);
-    setBackorderSize(SHIRT_SIZES.includes(student.originalSize) ? student.originalSize : (student.backorderSize || 'L'));
+    setBackorderSize(student.backorderSize || (SHIRT_SIZES.includes(student.originalSize) ? student.originalSize : 'L'));
     setBackorderNote(student.backorderNote || '');
     setHasSigned(false);
     if (canvasRef.current) canvasRef.current.getContext("2d").clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
@@ -26,6 +26,8 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
   const isBackorderApproved = student.status === 'backorder';
   const needsBackorderRegistrationFirst = isUnassigned && student.status === "pending";
   const canShowBackorderSection = student.status !== "picked" && (isUnassigned || isBackorderPending || isBackorderApproved);
+  const displaySizeLabel = isBackorderApproved && student.backorderSize ? "ไซส์เก็บตก" : (isBackorderPending && student.backorderSize ? "ไซส์ที่ขอ" : "ไซส์จอง");
+  const displaySizeValue = (isBackorderApproved || isBackorderPending) && student.backorderSize ? student.backorderSize : student.originalSize;
   const unassignedClosed = isUnassigned && distributionSettings.unassignedSizePickupEnabled === false;
   const backorderClosed = isBackorderApproved && distributionSettings.backorderPickupEnabled === false;
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
@@ -64,7 +66,7 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
         <div className="p-5 overflow-y-auto space-y-4">
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
             <div><StatusBadge status={student.status} /><h4 className="text-lg font-bold text-slate-900 mt-1">{student.fullName}</h4><p className="text-xs text-slate-500">{student.department} • {student.major}</p></div>
-            <div className="text-center px-3 py-2 rounded-2xl bg-blue-50 border border-blue-200"><p className="text-[10px] font-bold text-blue-700">ไซส์จอง</p><p className="text-xl font-extrabold text-blue-900">{student.originalSize}</p></div>
+            <div className={`text-center px-3 py-2 rounded-2xl border ${isBackorderApproved ? "bg-orange-50 border-orange-200" : "bg-blue-50 border-blue-200"}`}><p className={`text-[10px] font-bold ${isBackorderApproved ? "text-orange-700" : "text-blue-700"}`}>{displaySizeLabel}</p><p className={`text-xl font-extrabold ${isBackorderApproved ? "text-orange-900" : "text-blue-900"}`}>{displaySizeValue}</p></div>
           </div>
           {needsBackorderRegistrationFirst && (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-1">

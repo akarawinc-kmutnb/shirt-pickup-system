@@ -79,7 +79,11 @@ export default function App() {
   const handleApproveBackorder = async (studentId) => {
     try {
       const res = await GoogleSheetsService.postAction({ action: "approveBackorder", studentId, staffName: currentStaff.name, staffEmail: currentStaff.email });
-      setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: "backorder", updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
+      setStudents((prev) => prev.map((s) => {
+        if (s.studentId !== studentId) return s;
+        const nextOrig = (s.originalSize === "ยังไม่ระบุ" && s.backorderSize) ? s.backorderSize : s.originalSize;
+        return { ...s, originalSize: nextOrig, status: "backorder", updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email };
+      }));
       SoundFX.playSuccessBeep(); notify("อนุมัติคำขอเก็บตกเรียบร้อย (พร้อมรับเสื้อ)", "success");
     } catch (err) { SoundFX.playErrorBuzz(); notify(err.message, "error"); }
   };
