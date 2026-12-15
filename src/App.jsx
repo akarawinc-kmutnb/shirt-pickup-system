@@ -9,6 +9,7 @@ import StaffHeader from './components/common/StaffHeader';
 import AuthGate from './components/auth/AuthGate';
 import ScannerView from './components/scanner/ScannerView';
 import StudentResultModal from './components/scanner/StudentResultModal';
+import BackorderApprovalView from './components/approvals/BackorderApprovalView';
 import DashboardView from './components/dashboard/DashboardView';
 import DailySettingsView from './components/settings/DailySettingsView';
 import RoleManagementView from './components/roles/RoleManagementView';
@@ -21,7 +22,7 @@ export default function App() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [students, setStudents] = useState([]);
   const [initialStock, setInitialStock] = useState(DEFAULT_INITIAL_STOCK);
-  const [distributionSettings, setDistributionSettings] = useState({ backorderPickupEnabled: true, unassignedSizePickupEnabled: true, departments: {}, majors: {} });
+  const [distributionSettings, setDistributionSettings] = useState({ backorderPickupEnabled: true, departments: {}, majors: {} });
   const isAdmin = currentStaff?.role === 'admin';
   const notify = useCallback((message, type = "info") => {
     const id = Date.now() + Math.random();
@@ -36,7 +37,7 @@ export default function App() {
       const sched = data.schedule || {};
       const nextDepts = {}; depts.forEach((d) => { nextDepts[d] = typeof sched.departments?.[d] === "boolean" ? sched.departments[d] : true; });
       const nextMajors = {}; majors.forEach((m) => { nextMajors[m] = typeof sched.majors?.[m] === "boolean" ? sched.majors[m] : true; });
-      setDistributionSettings({ backorderPickupEnabled: sched.backorderPickupEnabled !== false, unassignedSizePickupEnabled: sched.unassignedSizePickupEnabled !== false, departments: nextDepts, majors: nextMajors });
+      setDistributionSettings({ backorderPickupEnabled: sched.backorderPickupEnabled !== false, departments: nextDepts, majors: nextMajors });
     }
     if (data.initialStock) setInitialStock({ ...DEFAULT_INITIAL_STOCK, ...data.initialStock });
     if (Array.isArray(data.admins)) setStaffUsers(data.admins);
@@ -79,13 +80,14 @@ export default function App() {
   const handleApproveBackorder = async (studentId) => {
     try {
       const res = await GoogleSheetsService.postAction({ action: "approveBackorder", studentId, staffName: currentStaff.name, staffEmail: currentStaff.email });
-      setStudents((prev) => prev.map((s) => {
-        if (s.studentId !== studentId) return s;
-        const nextOrig = (s.originalSize === "ยังไม่ระบุ" && s.backorderSize) ? s.backorderSize : s.originalSize;
-        return { ...s, originalSize: nextOrig, status: "backorder", updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email };
-      }));
+      setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: "backorder", updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
       SoundFX.playSuccessBeep(); notify("อนุมัติคำขอเก็บตกเรียบร้อย (พร้อมรับเสื้อ)", "success");
     } catch (err) { SoundFX.playErrorBuzz(); notify(err.message, "error"); }
+  };
+  const handleApproveAllBackorders = async (ids) => {
+    for (const id of ids) {
+      await handleApproveBackorder(id);
+    }
   };
   const handleConfirmBackorderDispense = async (studentId, signature, isOverridden) => {
     try {
@@ -96,15 +98,17 @@ export default function App() {
   };
   const selectedStudent = students.find((s) => s.studentId === selectedStudentId) || null;
   const pickedCount = students.filter((s) => s.status === "picked").length;
+  const pendingApprovalCount = students.filter((s) => s.status === "backorder_pending").length;
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
       <ToastBanner toasts={toasts} />
       {!currentStaff ? <AuthGate onAuthenticated={(s, prefetchedData) => { setCurrentStaff(s); if (prefetchedData) applySheetData(prefetchedData); else syncFromGoogleSheets(true); }} onNotify={notify} /> : (
         <div className="flex flex-col min-h-screen">
-          <StaffHeader staff={currentStaff} isAdmin={isAdmin} isSyncing={isSyncing} onSyncNow={() => syncFromGoogleSheets(true)} activeView={activeView} onSwitchView={setActiveView} onLogout={() => { AuthService.logout(); setCurrentStaff(null); }} pickedCount={pickedCount} totalCount={students.length} closedGroupCount={0} />
+          <StaffHeader staff={currentStaff} isAdmin={isAdmin} isSyncing={isSyncing} onSyncNow={() => syncFromGoogleSheets(true)} activeView={activeView} onSwitchView={setActiveView} onLogout={() => { AuthService.logout(); setCurrentStaff(null); }} pickedCount={pickedCount} totalCount={students.length} pendingApprovalCount={pendingApprovalCount} closedGroupCount={0} />
           {activeView === "scanner" && <ScannerView students={students} onScanCode={(code) => { const f = students.find((s) => s.studentId.toLowerCase() === code.trim().toLowerCase()); if (f) setSelectedStudentId(f.studentId); else notify("ไม่พบรหัส " + code, "error"); }} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
-          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onApproveBackorder={handleApproveBackorder} onUpdateReserveStock={async (next) => { setInitialStock(next); try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} />}
-          {isAdmin && activeView === "settings" && <DailySettingsView distributionSettings={distributionSettings} onToggleGroup={(t, n) => { const key = t === "department" ? "departments" : "majors"; syncSchedule({ ...distributionSettings, [key]: { ...distributionSettings[key], [n]: !(distributionSettings[key][n] !== false) } }); }} onToggleBackorderPickup={() => syncSchedule({ ...distributionSettings, backorderPickupEnabled: !(distributionSettings.backorderPickupEnabled !== false) })} onToggleUnassignedPickup={() => syncSchedule({ ...distributionSettings, unassignedSizePickupEnabled: !(distributionSettings.unassignedSizePickupEnabled !== false) })} />}
+          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onUpdateReserveStock={async (next) => { setInitialStock(next); try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} />}
+          {isAdmin && activeView === "approvals" && <BackorderApprovalView students={students} onSelectStudent={setSelectedStudentId} onApproveBackorder={handleApproveBackorder} onApproveAllBackorders={handleApproveAllBackorders} />}
+          {isAdmin && activeView === "settings" && <DailySettingsView distributionSettings={distributionSettings} onToggleGroup={(t, n) => { const key = t === "department" ? "departments" : "majors"; syncSchedule({ ...distributionSettings, [key]: { ...distributionSettings[key], [n]: !(distributionSettings[key][n] !== false) } }); }} onToggleBackorderPickup={() => syncSchedule({ ...distributionSettings, backorderPickupEnabled: !(distributionSettings.backorderPickupEnabled !== false) })} />}
           {isAdmin && activeView === "roles" && <RoleManagementView users={staffUsers} currentStaff={currentStaff} onAddUser={async (u) => { try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", ...u }); await syncFromGoogleSheets(false); notify("เพิ่มผู้ใช้ลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} onChangeRole={async (id, r) => { const target = staffUsers.find((x) => x.id === id); if (!target) return; try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", email: target.email, role: r }); await syncFromGoogleSheets(false); notify("อัปเดตสิทธิ์ลงชีตแล้ว", "success"); } catch (e) { notify("อัปเดตสิทธิ์ไม่สำเร็จ: " + e.message, "error"); } }} />}
         </div>
       )}

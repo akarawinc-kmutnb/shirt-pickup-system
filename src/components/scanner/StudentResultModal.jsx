@@ -28,11 +28,10 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
   const canShowBackorderSection = student.status !== "picked" && (isUnassigned || isBackorderPending || isBackorderApproved);
   const displaySizeLabel = isBackorderApproved && student.backorderSize ? "ไซส์เก็บตก" : (isBackorderPending && student.backorderSize ? "ไซส์ที่ขอ" : "ไซส์จอง");
   const displaySizeValue = (isBackorderApproved || isBackorderPending) && student.backorderSize ? student.backorderSize : student.originalSize;
-  const unassignedClosed = isUnassigned && distributionSettings.unassignedSizePickupEnabled === false;
   const backorderClosed = isBackorderApproved && distributionSettings.backorderPickupEnabled === false;
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
-  const isBlocked = !isOverridden && (!groupCheck.allowed || unassignedClosed || backorderClosed);
-  const blockReason = !groupCheck.allowed ? groupCheck.reason : (unassignedClosed ? "ปิดการรับเสื้อกลุ่มไม่ได้ระบุไซส์ชั่วคราว" : "ปิดการรับเสื้อรอบเก็บตกชั่วคราว");
+  const isBlocked = !isOverridden && (!groupCheck.allowed || backorderClosed);
+  const blockReason = !groupCheck.allowed ? groupCheck.reason : "ปิดการรับเสื้อรอบเก็บตกชั่วคราว";
   const canSignAndDispense = student.status !== "picked" && !needsBackorderRegistrationFirst && !isBackorderPending && !isBlocked;
   const getPos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
