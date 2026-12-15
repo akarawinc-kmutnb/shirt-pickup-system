@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { Shirt, Zap } from 'lucide-react';
+import { Shirt } from 'lucide-react';
 import { AuthService } from '../../services/authService';
-import { GoogleSheetsService } from '../../services/googleSheetsService';
 import { SoundFX } from '../../services/soundFX';
 export default function AuthGate({ onAuthenticated, onNotify }) {
   const [tab, setTab] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
-  const [gasUrl, setGasUrl] = useState(() => GoogleSheetsService.getUrl());
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -27,8 +25,8 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
         <div className="bg-blue-700 px-6 py-7 text-white text-center">
           <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3"><Shirt className="w-8 h-8 text-white" /></div>
-          <h1 className="text-xl font-bold">ระบบสแกนรับเสื้อนักศึกษา</h1>
-          <p className="text-blue-100 text-xs mt-1">เชื่อมต่อฐานข้อมูล Google Sheets เรียบร้อย</p>
+          <h1 className="text-xl font-bold">ระบบรับเสื้อโครงการอบรมจริยธรรม</h1>
+          <p className="text-blue-100 text-xs mt-1 leading-relaxed">คณะวิทยาศาสตร์ประยุกต์<br />มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</p>
         </div>
         <div className="flex border-b border-slate-200 bg-slate-50">
           <button type="button" onClick={() => setTab('login')} className={`flex-1 py-3.5 text-sm ${tab === 'login' ? 'font-semibold text-blue-700 border-b-2 border-blue-600 bg-white' : 'text-slate-500'}`}>เข้าสู่ระบบเจ้าหน้าที่</button>
@@ -38,16 +36,8 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
           <form onSubmit={handleLogin} className="p-6 space-y-4">
             <div><label className="block text-xs font-semibold text-slate-600 mb-1">อีเมล (Email)</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="akarawin.c@eng.kmutnb.ac.th" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" /></div>
             <div><label className="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน (Password)</label><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm" /></div>
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1">
-              <label className="text-[11px] font-bold text-emerald-900 block">Google Apps Script Web App URL</label>
-              <input type="url" value={gasUrl} onChange={(e) => { setGasUrl(e.target.value); GoogleSheetsService.setUrl(e.target.value); }} className="w-full px-3 py-1.5 rounded-lg border border-emerald-300 text-xs bg-white" />
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> จดจำการเข้าสู่ระบบ</label>
-            <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm">เข้าสู่ระบบ (Login)</button>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { const s = AuthService.login('admin@university.ac.th', '123456', true); onAuthenticated(s); }} className="py-2.5 px-3 bg-purple-50 text-purple-800 border border-purple-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1"><Zap className="w-3.5 h-3.5" /> ทดสอบ Admin</button>
-              <button type="button" onClick={() => { const s = AuthService.login('staff@university.ac.th', '123456', true); onAuthenticated(s); }} className="py-2.5 px-3 bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-1"><Zap className="w-3.5 h-3.5" /> ทดสอบ Staff</button>
-            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="rounded text-blue-600" /> จดจำการเข้าสู่ระบบ (5 วัน)</label>
+            <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-md">เข้าสู่ระบบ (Login)</button>
           </form>
         ) : (
           <form onSubmit={handleRegister} className="p-6 space-y-4">
