@@ -51,7 +51,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
     setHasSignature(false);
   };
   if (!student) return null;
-  const isUnspecified = student.originalSize === 'ยังไม่ระบุ' || student.originalSize === 'ไม่ได้กรอก';
+  const isUnspecified = !student.originalSize || student.originalSize === 'ยังไม่ระบุ' || student.originalSize === 'ไม่ได้กรอก';
   const isBackorderApproved = student.status === 'backorder';
   const isBackorderPending = student.status === 'backorder_pending';
   const hasRegisteredBackorder = isBackorderApproved || isBackorderPending;
@@ -64,6 +64,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
   const activeStockCount = isBackorderApproved ? (remainingExtraStock[activePickupSize] ?? 0) : null;
   const isOutOfStock = isBackorderApproved && activeStockCount <= 0;
   const canShowPickup = student.status !== 'picked' && (!isUnspecified || (isBackorderApproved && Boolean(student.backorderSize))) && !blockedByGroup && !blockedByBackorderSetting && !blockedByPendingApproval;
+  const canRegisterBackorder = student.status === 'pending' && isUnspecified && !hasRegisteredBackorder;
   const handleConfirmWithSig = () => {
     const sigData = canvasRef.current ? canvasRef.current.toDataURL('image/png') : '';
     const changedSize = isBackorderApproved && activePickupSize !== student.backorderSize ? activePickupSize : null;
@@ -184,7 +185,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
               )}
             </div>
           )}
-          {student.status !== 'picked' && !hasRegisteredBackorder && (
+          {canRegisterBackorder && (
             <div className="pt-1">
               {!isBackorderFormOpen ? (
                 <button type="button" onClick={() => setIsBackorderFormOpen(true)} className="w-full py-3 px-4 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 font-semibold rounded-2xl text-xs flex items-center justify-center gap-1.5">
@@ -194,7 +195,7 @@ export default function StudentResultModal({ student, students = [], initialStoc
                 <div className="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 space-y-3">
                   <h5 className="text-xs font-bold text-orange-900">ส่งคำขอรับเสื้อรอบเก็บตก (Admin ต้องอนุมัติก่อนจึงรับเสื้อได้)</h5>
                   <div><label className="block text-[11px] font-semibold text-slate-700 mb-1">ไซส์ที่ต้องการขอรับ</label><select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ไซส์ {sz}</option>)}</select></div>
-                  <div><label className="block text-[11px] font-semibold text-slate-700 mb-1">หมายเหตุ / เบอร์ติดต่อ</label><input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="เช่น ไม่ได้กรอกไซส์ตอนแรก / ขอเปลี่ยนไซส์" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" /></div>
+                  <div><label className="block text-[11px] font-semibold text-slate-700 mb-1">หมายเหตุ / เบอร์ติดต่อ</label><input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="เช่น ไม่ได้กรอกไซส์ตอนแรก / เบอร์โทรติดต่อ" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" /></div>
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => setIsBackorderFormOpen(false)} className="py-2.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl">ยกเลิก</button>
                     <button type="button" onClick={() => onRegisterBackorder(student.studentId, backorderSize, backorderNote)} className="py-2.5 bg-orange-600 text-white text-xs font-bold rounded-xl">ส่งคำขอเก็บตก</button>
