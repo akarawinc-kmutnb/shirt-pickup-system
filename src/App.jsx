@@ -67,10 +67,20 @@ export default function App() {
     } catch (err) { SoundFX.playErrorBuzz(); notify(err.message, "error"); }
   };
   const handleRegisterBackorder = async (studentId, requestedSize, note) => {
+    const target = students.find((s) => s.studentId === studentId);
+    const isUnassigned = target?.originalSize === "ยังไม่ระบุ";
+    const nextStatus = isUnassigned ? "backorder_pending" : "backorder";
     try {
-      const res = await GoogleSheetsService.postAction({ action: "registerBackorder", studentId, backorderSize: requestedSize, backorderNote: note, staffName: currentStaff.name, staffEmail: currentStaff.email });
-      setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: "backorder", backorderSize: requestedSize, backorderNote: note, updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
-      SoundFX.playSuccessBeep(); notify("ลงทะเบียนเก็บตกเรียบร้อย", "warning"); setSelectedStudentId(null);
+      const res = await GoogleSheetsService.postAction({ action: "registerBackorder", studentId, status: nextStatus, backorderSize: requestedSize, backorderNote: note, staffName: currentStaff.name, staffEmail: currentStaff.email });
+      setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: res.studentStatus || nextStatus, backorderSize: requestedSize, backorderNote: note, updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
+      SoundFX.playSuccessBeep(); notify(isUnassigned ? "ลงทะเบียนเก็บตกแล้ว (สถานะ: รออนุมัติจาก Admin)" : "ลงทะเบียนเก็บตกเรียบร้อย", "warning"); setSelectedStudentId(null);
+    } catch (err) { SoundFX.playErrorBuzz(); notify(err.message, "error"); }
+  };
+  const handleApproveBackorder = async (studentId) => {
+    try {
+      const res = await GoogleSheetsService.postAction({ action: "approveBackorder", studentId, staffName: currentStaff.name, staffEmail: currentStaff.email });
+      setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: "backorder", updatedAt: res.timestamp || getCurrentThaiTime(), staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
+      SoundFX.playSuccessBeep(); notify("อนุมัติคำขอเก็บตกเรียบร้อย (พร้อมรับเสื้อ)", "success");
     } catch (err) { SoundFX.playErrorBuzz(); notify(err.message, "error"); }
   };
   const handleConfirmBackorderDispense = async (studentId, signature, isOverridden) => {
@@ -89,12 +99,12 @@ export default function App() {
         <div className="flex flex-col min-h-screen">
           <StaffHeader staff={currentStaff} isAdmin={isAdmin} isSyncing={isSyncing} onSyncNow={() => syncFromGoogleSheets(true)} activeView={activeView} onSwitchView={setActiveView} onLogout={() => { AuthService.logout(); setCurrentStaff(null); }} pickedCount={pickedCount} totalCount={students.length} closedGroupCount={0} />
           {activeView === "scanner" && <ScannerView students={students} onScanCode={(code) => { const f = students.find((s) => s.studentId.toLowerCase() === code.trim().toLowerCase()); if (f) setSelectedStudentId(f.studentId); else notify("ไม่พบรหัส " + code, "error"); }} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
-          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onUpdateReserveStock={async (next) => { setInitialStock(next); try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} />}
+          {activeView === "dashboard" && <DashboardView students={students} initialStock={initialStock} isAdmin={isAdmin} onSelectStudent={setSelectedStudentId} onApproveBackorder={handleApproveBackorder} onUpdateReserveStock={async (next) => { setInitialStock(next); try { await GoogleSheetsService.postAction({ action: "updateSettings", docId: "initial_stock", value: next }); notify("บันทึกสต็อกสำรองลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} />}
           {isAdmin && activeView === "settings" && <DailySettingsView distributionSettings={distributionSettings} onToggleGroup={(t, n) => { const key = t === "department" ? "departments" : "majors"; syncSchedule({ ...distributionSettings, [key]: { ...distributionSettings[key], [n]: !(distributionSettings[key][n] !== false) } }); }} onToggleBackorderPickup={() => syncSchedule({ ...distributionSettings, backorderPickupEnabled: !(distributionSettings.backorderPickupEnabled !== false) })} onToggleUnassignedPickup={() => syncSchedule({ ...distributionSettings, unassignedSizePickupEnabled: !(distributionSettings.unassignedSizePickupEnabled !== false) })} />}
           {isAdmin && activeView === "roles" && <RoleManagementView users={staffUsers} currentStaff={currentStaff} onAddUser={async (u) => { try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", ...u }); await syncFromGoogleSheets(false); notify("เพิ่มผู้ใช้ลงชีตแล้ว", "success"); } catch (e) { notify("บันทึกไม่สำเร็จ: " + e.message, "error"); } }} onChangeRole={async (id, r) => { const target = staffUsers.find((x) => x.id === id); if (!target) return; try { await GoogleSheetsService.postAction({ action: "upsertStaffUser", email: target.email, role: r }); await syncFromGoogleSheets(false); notify("อัปเดตสิทธิ์ลงชีตแล้ว", "success"); } catch (e) { notify("อัปเดตสิทธิ์ไม่สำเร็จ: " + e.message, "error"); } }} />}
         </div>
       )}
-      <StudentResultModal student={selectedStudent} isAdmin={isAdmin} distributionSettings={distributionSettings} onClose={() => setSelectedStudentId(null)} onConfirmPickup={handleConfirmPickup} onRegisterBackorder={handleRegisterBackorder} onConfirmBackorderDispense={handleConfirmBackorderDispense} onNotify={notify} />
+      <StudentResultModal student={selectedStudent} isAdmin={isAdmin} distributionSettings={distributionSettings} onClose={() => setSelectedStudentId(null)} onConfirmPickup={handleConfirmPickup} onRegisterBackorder={handleRegisterBackorder} onApproveBackorder={handleApproveBackorder} onConfirmBackorderDispense={handleConfirmBackorderDispense} onNotify={notify} />
     </div>
   );
 }

@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Check, AlertTriangle, LockOpen } from 'lucide-react';
+import { X, Check, AlertTriangle, LockOpen, ShieldCheck, Clock } from 'lucide-react';
 import { SHIRT_SIZES } from '../../constants/mockData';
 import { checkGroupAllowedToday } from '../../utils/helpers';
 import StatusBadge from '../common/StatusBadge';
-export default function StudentResultModal({ student, isAdmin, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onConfirmBackorderDispense, onNotify }) {
+export default function StudentResultModal({ student, isAdmin, distributionSettings, onClose, onConfirmPickup, onRegisterBackorder, onApproveBackorder, onConfirmBackorderDispense, onNotify }) {
   const [isOverridden, setIsOverridden] = useState(false);
   const [backorderSize, setBackorderSize] = useState('L');
   const [backorderNote, setBackorderNote] = useState('');
-  const [unassignedSize, setUnassignedSize] = useState('L');
   const [hasSigned, setHasSigned] = useState(false);
   const canvasRef = useRef(null);
   const drawingRef = useRef(false);
@@ -16,17 +15,20 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
     setIsOverridden(false);
     setBackorderSize(SHIRT_SIZES.includes(student.originalSize) ? student.originalSize : (student.backorderSize || 'L'));
     setBackorderNote(student.backorderNote || '');
-    setUnassignedSize('L');
     setHasSigned(false);
     if (canvasRef.current) canvasRef.current.getContext("2d").clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
   }, [student]);
   if (!student) return null;
   const isUnassigned = student.originalSize === 'ยังไม่ระบุ';
+  const isBackorderPending = student.status === 'backorder_pending';
+  const isBackorderApproved = student.status === 'backorder';
+  const needsBackorderRegistrationFirst = isUnassigned && student.status === "pending";
   const unassignedClosed = isUnassigned && distributionSettings.unassignedSizePickupEnabled === false;
-  const backorderClosed = student.status === 'backorder' && distributionSettings.backorderPickupEnabled === false;
+  const backorderClosed = isBackorderApproved && distributionSettings.backorderPickupEnabled === false;
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
   const isBlocked = !isOverridden && (!groupCheck.allowed || unassignedClosed || backorderClosed);
-  const blockReason = !groupCheck.allowed ? groupCheck.reason : (unassignedClosed ? "ปิดการรับเสื้อกลุ่มไม่ได้ระบุไซส์ชั่วคราว (สามารถลงทะเบียนเก็บตกไว้ก่อนได้)" : "ปิดการรับเสื้อรอบเก็บตกชั่วคราว");
+  const blockReason = !groupCheck.allowed ? groupCheck.reason : (unassignedClosed ? "ปิดการรับเสื้อกลุ่มไม่ได้ระบุไซส์ชั่วคราว" : "ปิดการรับเสื้อรอบเก็บตกชั่วคราว");
+  const canSignAndDispense = student.status !== "picked" && !needsBackorderRegistrationFirst && !isBackorderPending && !isBlocked;
   const getPos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
     const cx = e.touches ? e.touches[0].clientX : e.clientX;
@@ -61,37 +63,54 @@ export default function StudentResultModal({ student, isAdmin, distributionSetti
             <div><StatusBadge status={student.status} /><h4 className="text-lg font-bold text-slate-900 mt-1">{student.fullName}</h4><p className="text-xs text-slate-500">{student.department} • {student.major}</p></div>
             <div className="text-center px-3 py-2 rounded-2xl bg-blue-50 border border-blue-200"><p className="text-[10px] font-bold text-blue-700">ไซส์จอง</p><p className="text-xl font-extrabold text-blue-900">{student.originalSize}</p></div>
           </div>
-          {isBlocked && (
+          {needsBackorderRegistrationFirst && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-1">
+              <p className="text-xs font-bold text-amber-900">⚠️ นักศึกษารายนี้ยังไม่ได้ระบุไซส์เสื้อ</p>
+              <p className="text-xs text-amber-800">กรุณากรอกไซส์เสื้อและลงทะเบียนเก็บตกด้านล่างก่อน ระบบจะขึ้นสถานะ <b>"รออนุมัติเก็บตก"</b> เพื่อให้ Admin รับรองก่อนจึงจะรับเสื้อได้</p>
+            </div>
+          )}
+          {isBackorderPending && (
+            <div className="p-4 rounded-2xl bg-purple-50 border border-purple-300 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-5 h-5 text-purple-700 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-purple-950">สถานะ: รออนุมัติเก็บตก (ไซส์ {student.backorderSize})</p>
+                  <p className="text-xs text-purple-800 mt-0.5">ยังไม่สามารถรับเสื้อได้ จนกว่า Admin จะกดรับรองคำขอเก็บตกนี้</p>
+                  {student.backorderNote && <p className="text-[11px] text-purple-700 mt-1">หมายเหตุ: {student.backorderNote}</p>}
+                </div>
+              </div>
+              {isAdmin && (
+                <button type="button" onClick={() => onApproveBackorder(student.studentId)} className="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                  <ShieldCheck className="w-4 h-4" /><span>Admin รับรองคำขอเก็บตกนี้ (อนุมัติให้รับเสื้อได้)</span>
+                </button>
+              )}
+            </div>
+          )}
+          {!needsBackorderRegistrationFirst && !isBackorderPending && isBlocked && (
             <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-2">
               <div className="flex items-start gap-2 text-purple-900"><AlertTriangle className="w-5 h-5 text-purple-600 shrink-0" /><p className="text-xs font-bold">{blockReason}</p></div>
               {isAdmin && <button type="button" onClick={() => setIsOverridden(true)} className="w-full py-2.5 rounded-xl bg-purple-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"><LockOpen className="w-4 h-4" /><span>Admin อนุโลมจ่ายเสื้อกรณีพิเศษ (Override)</span></button>}
             </div>
           )}
-          {student.status !== 'picked' && !isBlocked && (
+          {canSignAndDispense && (
             <div className="space-y-3">
-              {isUnassigned && (
-                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
-                  <label className="block text-xs font-bold text-blue-900 mb-1">เลือกไซส์เสื้อสำรองที่จะจ่ายทันที *</label>
-                  <select value={unassignedSize} onChange={(e) => setUnassignedSize(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ไซส์ {sz}</option>)}</select>
-                </div>
-              )}
               <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-3 space-y-1.5">
                 <div className="flex justify-between items-center"><span className="text-xs font-bold text-slate-700">ลงลายมือชื่อผู้รับเสื้อ *</span><button type="button" onClick={clearSig} className="text-[11px] text-rose-600 font-semibold">ล้างลายเซ็น</button></div>
                 <canvas ref={canvasRef} width={450} height={120} onMouseDown={startDraw} onMouseMove={moveDraw} onMouseUp={endDraw} onMouseLeave={endDraw} onTouchStart={startDraw} onTouchMove={moveDraw} onTouchEnd={endDraw} className="w-full h-28 bg-white rounded-xl border border-slate-200 touch-none cursor-crosshair" />
               </div>
-              {student.status === 'backorder' ? (
+              {isBackorderApproved ? (
                 <button type="button" onClick={() => { if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning"); onConfirmBackorderDispense(student.studentId, canvasRef.current.toDataURL("image/png"), isOverridden); }} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>ยืนยันรับเสื้อรอบเก็บตก (ไซส์ {student.backorderSize || student.originalSize})</span></button>
               ) : (
-                <button type="button" onClick={() => { if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning"); onConfirmPickup(student.studentId, canvasRef.current.toDataURL("image/png"), isOverridden, isUnassigned ? unassignedSize : student.originalSize); }} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>ยืนยันการรับเสื้อ (ไซส์ {isUnassigned ? unassignedSize : student.originalSize})</span></button>
+                <button type="button" onClick={() => { if (!hasSigned) return onNotify("กรุณาเซ็นชื่อก่อนยืนยัน", "warning"); onConfirmPickup(student.studentId, canvasRef.current.toDataURL("image/png"), isOverridden, student.originalSize); }} className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>ยืนยันการรับเสื้อ (ไซส์ {student.originalSize})</span></button>
               )}
             </div>
           )}
           {student.status !== 'picked' && (
             <form onSubmit={(e) => { e.preventDefault(); onRegisterBackorder(student.studentId, backorderSize, backorderNote); }} className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2.5">
-              <p className="text-xs font-bold text-orange-900">ลงทะเบียนเก็บตก / ขอเปลี่ยนไซส์ (ยังไม่ตัดสต็อกหน้างาน)</p>
+              <p className="text-xs font-bold text-orange-900">{isUnassigned ? "กรอกไซส์เสื้อลงทะเบียนเก็บตก (ส่งให้ Admin อนุมัติ)" : "ลงทะเบียนเก็บตก / ขอเปลี่ยนไซส์"}</p>
               <select value={backorderSize} onChange={(e) => setBackorderSize(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-sm font-bold">{SHIRT_SIZES.map((sz) => <option key={sz} value={sz}>ขอรับไซส์ {sz}</option>)}</select>
               <input type="text" value={backorderNote} onChange={(e) => setBackorderNote(e.target.value)} placeholder="หมายเหตุ / เบอร์โทรติดต่อกลับ..." className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-white text-xs" />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">บันทึกข้อมูลเก็บตก</button>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs">{isUnassigned ? "ลงทะเบียนเก็บตก (รออนุมัติ)" : "บันทึกข้อมูลเก็บตก"}</button>
             </form>
           )}
           {student.status === 'picked' && (
