@@ -36,6 +36,13 @@ export default function StudentResultModal({ student, distributionSettings, isAd
   const canShowPickup = student.status !== "picked" && !isUnspecified && !isGroupBlocked && !isBackorderBlocked && !isApprovalBlocked;
   const canShowBackorderSection = student.status !== "picked" && (isUnspecified || student.status === "backorder_pending" || student.status === "backorder");
   const handleConfirm = () => { const sigData = canvasRef.current ? canvasRef.current.toDataURL("image/png") : ""; onConfirmPickup(student.studentId, sigData, isOverrideUnlocked); };
+  const resolveSignatureSrc = (url) => {
+    if (!url) return "";
+    const match = url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && url.includes("drive.google.com")) return `https://lh3.googleusercontent.com/d/${match[1]}=w600`;
+    return url;
+  };
+  const displaySigUrl = resolveSignatureSrc(student.signatureUrl || student.signature);
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
@@ -82,7 +89,7 @@ export default function StudentResultModal({ student, distributionSettings, isAd
               <button onClick={handleConfirm} disabled={!hasSignature} className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold rounded-2xl text-sm flex items-center justify-center gap-2"><Check className="w-5 h-5" /><span>{student.status === "backorder" ? `ยืนยันรับเสื้อรอบเก็บตก (ไซส์ ${effectiveSize})` : `ยืนยันการรับเสื้อ (ไซส์ ${effectiveSize})`}</span></button>
             </div>
           )}
-          {student.status === "picked" && <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><p className="font-bold">รับเสื้อเรียบร้อยแล้วเมื่อ {student.updatedAt}</p><p>ผู้ทำรายการ: {student.staffName}</p>{student.signatureUrl && <img src={student.signatureUrl} alt="sig" className="mt-2 h-16 bg-white rounded-lg border p-1" />}</div>}
+          {student.status === "picked" && <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><p className="font-bold">รับเสื้อเรียบร้อยแล้วเมื่อ {student.updatedAt}</p><p>ผู้ทำรายการ: {student.staffName}</p>{displaySigUrl && <img src={displaySigUrl} alt="ลายเซ็นผู้รับเสื้อ" referrerPolicy="no-referrer" className="mt-2 h-20 object-contain bg-white rounded-lg border p-1.5" />}</div>}
           {canShowBackorderSection && (
             !isBackorderFormOpen ? (
               <button type="button" onClick={() => setIsBackorderFormOpen(true)} className="w-full py-3 px-4 rounded-2xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-300 text-xs font-bold flex items-center justify-center gap-2"><PlusCircle className="w-4 h-4 text-orange-600" /><span>{student.status === "pending" ? "ลงทะเบียนเก็บตก / ระบุไซส์เสื้อ" : "แก้ไขข้อมูลลงทะเบียนเก็บตก"}</span></button>
