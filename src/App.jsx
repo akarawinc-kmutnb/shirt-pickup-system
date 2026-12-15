@@ -44,11 +44,6 @@ export default function App() {
         setDistributionSettings({ backorderPickupEnabled: sched.backorderPickupEnabled !== false, unassignedSizePickupEnabled: sched.unassignedSizePickupEnabled !== false, departments: nextDepts, majors: nextMajors });
       }
       if (data.initialStock) setInitialStock({ ...DEFAULT_INITIAL_STOCK, ...data.initialStock });
-      if (Array.isArray(data.admins) && data.admins.length > 0) {
-        const merged = [...AuthService.getUsers()];
-        data.admins.forEach((u) => {
-          const idx = merged.findIndex((x) => x.email.toLowerCase() === u.email.toLowerCase());
-          if (idx >= 0) merged[idx] = { ...merged[idx], ...u }; else merged.push(u);
       if (Array.isArray(data.admins)) {
         localStorage.setItem(STORAGE_KEYS.STAFF_USERS, JSON.stringify(data.admins));
         setStaffUsers(data.admins);
