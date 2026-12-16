@@ -56,10 +56,6 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
           <h2 className="text-base font-bold text-slate-900">ตั้งค่ากลุ่มภาควิชา / สาขาวิชาที่เปิดจ่ายเสื้อ</h2>
           <p className="text-xs text-slate-500">กลุ่มที่ปิดสวิตช์จะขึ้นแจ้งเตือนเมื่อสแกนบัตรนักศึกษา</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 shrink-0">
-          <button type="button" onClick={() => setAll(true)} className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">เปิดทั้งหมด</button>
-          <button type="button" onClick={() => setAll(false)} className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">ปิดทั้งหมด</button>
-        </div>
       </div>
       <div className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${backorderPickupEnabled ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"}`}>
         <div>
@@ -82,21 +78,31 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
           {backorderPickupEnabled ? "ปิดรอบเก็บตก" : "เปิดรอบเก็บตก"}
         </button>
       </div>
-      <div className="space-y-3">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50 px-4 py-3 border-b border-slate-200">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900">กลุ่มภาควิชาและสาขาวิชา</h3>
+            <p className="text-[11px] text-slate-500">ตั้งค่าสถานะรายภาควิชา หรือปรับทุกกลุ่มพร้อมกัน</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setAll(true)} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">เปิดทั้งหมด</button>
+            <button type="button" onClick={() => setAll(false)} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">ปิดทั้งหมด</button>
+          </div>
+        </div>
         {hierarchy.map(({ dept, majors }) => {
           const deptOn = settings.departments?.[dept] !== false;
           return (
-            <div key={dept} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50 px-4 py-3 border-b border-slate-200">
+            <section key={dept} className="border-b border-slate-200 last:border-b-0">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold text-slate-900 break-words">ภาควิชา {dept}</p>
                   <p className="text-[11px] text-slate-500">{majors.length} สาขาวิชา</p>
                 </div>
-                <button type="button" aria-pressed={deptOn} onClick={() => toggleDept(dept)} className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 ${deptOn ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}>
+                <button type="button" aria-pressed={deptOn} onClick={() => toggleDept(dept)} className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${deptOn ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}>
                   {deptOn ? "เปิดจ่าย" : "ปิดจ่าย"}
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 px-4 pb-4">
                 {majors.map((m) => {
                   const key = `${dept}::${m}`;
                   const majorOn = (settings.majors?.[key] ?? settings.majors?.[m]) !== false;
@@ -110,7 +116,7 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
                   );
                 })}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
