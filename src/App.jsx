@@ -75,7 +75,11 @@ export default function App() {
   }, [currentStaff, syncFromGoogleSheets]);
 
   const handleScanCode = (code) => {
-    const found = students.find((s) => s.studentId.toLowerCase() === String(code).trim().toLowerCase());
+    const cleanedCode = String(code).replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, '').trim().toLowerCase();
+    const found = students.find((s) => {
+      const studentId = String(s.studentId).replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, '').trim().toLowerCase();
+      return studentId === cleanedCode || cleanedCode.endsWith(studentId) || studentId.endsWith(cleanedCode);
+    });
     if (!found) {
       SoundFX.playErrorBuzz();
       notify(`ไม่พบรหัสนักศึกษา "${code}" ในระบบ`, "error", "ไม่พบข้อมูลนักศึกษา");

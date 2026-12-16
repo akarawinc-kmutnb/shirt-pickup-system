@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Camera, StopCircle, Search, X } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 
@@ -30,9 +30,30 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
       }
       await scannerRef.current.start(
         { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 240, height: 130 } },
+        {
+          fps: 12,
+          qrbox: (viewfinderWidth, viewfinderHeight) => ({
+            width: Math.min(viewfinderWidth * 0.85, 320),
+            height: Math.min(viewfinderHeight * 0.35, 150)
+          }),
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.CODABAR,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.CODE_93,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E
+          ]
+        },
         (decodedText) => {
-          const cleaned = String(decodedText).trim();
+          const cleaned = String(decodedText)
+            .replace(/[\u200B-\u200D\uFEFF]/g, '')
+            .replace(/\s+/g, '')
+            .trim();
           const now = Date.now();
           if (cleaned === lastScanRef.current.code && now - lastScanRef.current.time < 2500) return;
           lastScanRef.current = { code: cleaned, time: now };
