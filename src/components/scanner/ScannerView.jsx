@@ -33,8 +33,8 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
         {
           fps: 12,
           qrbox: (viewfinderWidth, viewfinderHeight) => ({
-            width: Math.min(viewfinderWidth * 0.85, 320),
-            height: Math.min(viewfinderHeight * 0.35, 150)
+            width: Math.min(viewfinderWidth * 0.92, 420),
+            height: Math.min(viewfinderHeight * 0.75, 260)
           }),
           formatsToSupport: [
             Html5QrcodeSupportedFormats.QR_CODE,

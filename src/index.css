@@ -6,6 +6,6 @@
   body { font-family: 'Prompt', 'Sarabun', sans-serif; }
 }
 
-#react-qr-reader { border: none !important; border-radius: 1rem; overflow: hidden; background: #0f172a; max-height: 200px; }
-#react-qr-reader video { object-fit: cover !important; border-radius: 1rem; width: 100% !important; height: 200px !important; max-height: 200px !important; }
+#react-qr-reader { border: none !important; border-radius: 1rem; overflow: hidden; background: #0f172a; max-height: 320px; }
+#react-qr-reader video { object-fit: cover !important; border-radius: 1rem; width: 100% !important; height: 320px !important; max-height: 320px !important; }
 #react-qr-reader__dashboard { display: none !important; }
