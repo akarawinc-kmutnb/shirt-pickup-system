@@ -44,8 +44,8 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
 
   return (
     <>
-      {/* Mobile Top Bar */}
-      <header className="lg:hidden sticky top-0 z-40 bg-slate-900 text-white shadow-md px-3.5 py-2.5 flex items-center justify-between gap-2">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 bg-slate-900 text-white shadow-md px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button type="button" onClick={() => setDrawerOpen(true)} className="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center shrink-0 relative">
             <Menu className="w-5 h-5" />
@@ -64,9 +64,9 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
         </div>
       </header>
 
-      {/* Mobile Drawer Overlay */}
+      {/* Navigation Drawer */}
       {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs" onClick={() => setDrawerOpen(false)} />
           <aside className="relative w-72 max-w-[82vw] bg-slate-900 text-white h-full flex flex-col justify-between p-4 shadow-2xl z-10">
             <div className="space-y-4">
@@ -106,44 +106,6 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
         </div>
       )}
 
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-slate-900 text-white p-4 border-r border-slate-800 z-30">
-        <div className="space-y-5">
-          <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0"><User className="w-5 h-5" /></div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold truncate">{staff.name}</p>
-              <p className="text-[10px] text-slate-400 truncate">{staff.email}</p>
-              <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${isAdmin ? "bg-purple-500/25 text-purple-300" : "bg-blue-500/25 text-blue-300"}`}>{staff.role || "staff"}</span>
-            </div>
-          </div>
-          <nav className="space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeView === item.id;
-              return (
-                <button key={item.id} type="button" onClick={() => onSwitchView(item.id)} className={`w-full px-3.5 py-3 rounded-2xl text-xs font-bold flex items-center justify-between transition ${active ? "bg-blue-600 text-white shadow-md" : "text-slate-300 hover:bg-slate-800"}`}>
-                  <span className="flex items-center gap-2.5"><Icon className="w-4 h-4 shrink-0" /><span>{item.label}</span></span>
-                  {item.badge && <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.badgeAlert ? "bg-purple-500 text-white" : "bg-white/15 text-white"}`}>{item.badge}</span>}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-        <div className="space-y-2.5 pt-3 border-t border-slate-800">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] text-slate-400">ขนาดตัวอักษร</span>
-            {renderFontButtons()}
-          </div>
-          <button type="button" onClick={onSyncNow} disabled={isSyncing} className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition">
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin text-blue-400" : ""}`} />
-            <span>{isSyncing ? "กำลังซิงก์..." : "ซิงก์ข้อมูลล่าสุด"}</span>
-          </button>
-          <button type="button" onClick={onLogout} className="w-full py-2.5 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/30 text-xs font-bold flex items-center justify-center gap-2 transition">
-            <LogOut className="w-3.5 h-3.5" /><span>ออกจากระบบ</span>
-          </button>
-        </div>
-      </aside>
     </>
   );
 }

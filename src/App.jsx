@@ -318,7 +318,7 @@ export default function App() {
         fontScale={fontScale}
         onChangeFontScale={setFontScale}
       />
-      <div className="lg:pl-64">
+      <div>
         <main className="max-w-5xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
           {activeView === 'scanner' && <ScannerView students={students} onScanCode={handleScanCode} onSelectStudent={setSelectedStudentId} onNotify={notify} />}
           {activeView === 'dashboard' && <DashboardView students={students} initialStock={initialStock} isAdmin={currentStaff.role === 'admin'} onSaveInitialStock={handleSaveInitialStock} onSelectStudent={setSelectedStudentId} />}
