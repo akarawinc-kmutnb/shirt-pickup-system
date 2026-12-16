@@ -16,12 +16,13 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
   const stats = useMemo(() => {
     const total = students.length;
     const picked = students.filter((s) => s.status === 'picked').length;
-    const regularPending = students.filter((s) => s.status === 'pending').length;
+    const regularPending = students.filter((s) => s.status === 'pending' && SHIRT_SIZES.includes(s.originalSize)).length;
+    const unspecifiedSizePending = students.filter((s) => s.status === 'pending' && !SHIRT_SIZES.includes(s.originalSize)).length;
     const backorderPending = students.filter((s) => s.status === 'backorder_pending').length;
     const backorderApproved = students.filter((s) => s.status === 'backorder').length;
-    const other = total - picked - regularPending - backorderPending - backorderApproved;
+    const other = total - picked - regularPending - unspecifiedSizePending - backorderPending - backorderApproved;
     const pickupRate = total === 0 ? 0 : Math.round((picked / total) * 100);
-    return { total, picked, regularPending, backorderPending, backorderApproved, other, pickupRate };
+    return { total, picked, regularPending, unspecifiedSizePending, backorderPending, backorderApproved, other, pickupRate };
   }, [students]);
 
   const sizeBreakdown = useMemo(() => {
@@ -84,6 +85,10 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
         <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
           <p className="text-[11px] text-amber-700 font-bold">รอรับตามรอบปกติ</p>
           <p className="text-2xl font-extrabold text-amber-800 mt-1">{stats.regularPending}</p>
+        </div>
+        <div className="bg-rose-50 p-4 rounded-2xl border border-rose-200">
+          <p className="text-[11px] text-rose-700 font-bold">ไม่ได้ลงฟอร์ม</p>
+          <p className="text-2xl font-extrabold text-rose-800 mt-1">{stats.unspecifiedSizePending}</p>
         </div>
         <div className="bg-purple-50 p-4 rounded-2xl border border-purple-200">
           <p className="text-[11px] text-purple-700 font-bold">เก็บตก: รออนุมัติ</p>

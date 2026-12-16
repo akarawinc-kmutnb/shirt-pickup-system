@@ -57,7 +57,7 @@ export default function App() {
       const data = await GoogleSheetsService.fetchAllData();
       if (Array.isArray(data.students)) { setStudents(data.students); localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(data.students)); }
       const users = data.staffUsers || data.admins || [];
-      if (users.length > 0) { setStaffUsers(users); AuthService.syncUsersFromSheets(users); }
+      if (users.length > 0) { const activeUsers = AuthService.syncUsersFromSheets(users); setStaffUsers(activeUsers); }
       if (data.schedule) { setDistributionSettings(data.schedule); localStorage.setItem(STORAGE_KEYS.DISTRIBUTION_SETTINGS, JSON.stringify(data.schedule)); }
       if (data.initialStock) { setInitialStock(data.initialStock); localStorage.setItem(STORAGE_KEYS.INITIAL_STOCK, JSON.stringify(data.initialStock)); }
       if (!silent) notify('ซิงก์ข้อมูลล่าสุดจาก Google Sheets เรียบร้อย', 'success');
@@ -220,7 +220,7 @@ export default function App() {
     if (GoogleSheetsService.isConfigured()) {
       setLoadingMessage('กำลังบันทึกการตั้งค่าลง Google Sheets...');
       try {
-        await GoogleSheetsService.postAction({ action: 'saveSchedule', schedule: nextSettings });
+        await GoogleSheetsService.postAction({ action: 'saveSchedule', schedule: nextSettings, staffEmail: currentStaff.email });
       } catch (err) {
         notify(err.message, 'error', 'บันทึกการตั้งค่าไม่สำเร็จ');
       } finally {

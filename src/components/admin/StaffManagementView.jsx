@@ -4,14 +4,14 @@ import { UserPlus } from 'lucide-react';
 export default function StaffManagementView({ staffUsers, onUpsertUser }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('123456');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState('staff');
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
     onUpsertUser({ id: `staff-${Date.now()}`, name: name.trim() || email.trim(), email: email.trim().toLowerCase(), password, role });
-    setName(''); setEmail('');
+    setName(''); setEmail(''); setPassword('');
   };
 
   return (

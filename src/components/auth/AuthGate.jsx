@@ -38,10 +38,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
       }
       const data = await GoogleSheetsService.fetchAllData();
       const sheetUsers = data.staffUsers || data.admins || [];
-      if (sheetUsers.length > 0) {
-        AuthService.syncUsersFromSheets(sheetUsers);
-        users = sheetUsers;
-      }
+      users = AuthService.syncUsersFromSheets(sheetUsers);
       const staff = AuthService.loginWithList(email, password, users, remember);
       SoundFX.playSuccessBeep();
       onNotify(`ยินดีต้อนรับ ${staff.name}`, "success");
