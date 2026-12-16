@@ -60,13 +60,14 @@ export default function App() {
       if (users.length > 0) { const activeUsers = AuthService.syncUsersFromSheets(users); setStaffUsers(activeUsers); }
       if (data.schedule) { setDistributionSettings(data.schedule); localStorage.setItem(STORAGE_KEYS.DISTRIBUTION_SETTINGS, JSON.stringify(data.schedule)); }
       if (data.initialStock) { setInitialStock(data.initialStock); localStorage.setItem(STORAGE_KEYS.INITIAL_STOCK, JSON.stringify(data.initialStock)); }
-      if (!silent) notify('ซิงก์ข้อมูลล่าสุดจาก Google Sheets เรียบร้อย', 'success');
     } catch (err) {
       if (!silent) notify(err.message, 'error', 'ซิงก์ข้อมูลไม่สำเร็จ');
+      return;
     } finally {
       setIsSyncing(false);
       setLoadingMessage('');
     }
+    if (!silent) notify('ซิงก์ข้อมูลล่าสุดจาก Google Sheets เรียบร้อย', 'success');
   }, [notify]);
 
   useEffect(() => {
@@ -107,8 +108,6 @@ export default function App() {
           staffEmail: currentStaff.email
         } : s));
         setSelectedStudentId(null);
-        SoundFX.playSuccessBeep();
-        notify(`บันทึกการรับเสื้อรหัส ${studentId} เรียบร้อย`, "success");
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังบันทึกลายเซ็นและข้อมูลการรับเสื้อลง Google Sheets...');
           try {
@@ -118,10 +117,13 @@ export default function App() {
             setStudents(prevStudents);
             SoundFX.playErrorBuzz();
             notify(`บันทึกไม่สำเร็จ (ข้อมูลถูกคืนค่า): ${err.message}`, "error", "บันทึกข้อมูลไม่สำเร็จ");
+            return;
           } finally {
             setLoadingMessage('');
           }
         }
+        SoundFX.playSuccessBeep();
+        notify(`บันทึกการรับเสื้อรหัส ${studentId} เรียบร้อย`, "success");
       }
     });
   };
@@ -139,8 +141,6 @@ export default function App() {
         const prevStudents = students;
         setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: 'backorder_pending', backorderSize, backorderNote, updatedAt: nowText, staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
         setSelectedStudentId(null);
-        SoundFX.playSuccessBeep();
-        notify(`ส่งคำขอเก็บตกรหัส ${studentId} (รออนุมัติ) เรียบร้อย`, "warning");
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังส่งคำขอเก็บตกลง Google Sheets...');
           try {
@@ -149,10 +149,13 @@ export default function App() {
             setStudents(prevStudents);
             SoundFX.playErrorBuzz();
             notify(`ลงทะเบียนเก็บตกไม่สำเร็จ: ${err.message}`, "error", "ส่งคำขอไม่สำเร็จ");
+            return;
           } finally {
             setLoadingMessage('');
           }
         }
+        SoundFX.playSuccessBeep();
+        notify(`ส่งคำขอเก็บตกรหัส ${studentId} (รออนุมัติ) เรียบร้อย`, "warning");
       }
     });
   };
@@ -169,8 +172,6 @@ export default function App() {
         const nowText = getCurrentThaiTime();
         const prevStudents = students;
         setStudents((prev) => prev.map((s) => s.studentId === studentId ? { ...s, status: 'backorder', updatedAt: nowText, staffName: currentStaff.name, staffEmail: currentStaff.email } : s));
-        SoundFX.playSuccessBeep();
-        notify(`อนุมัติคำขอเก็บตกรหัส ${studentId} เรียบร้อย`, "success");
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังบันทึกการอนุมัติลง Google Sheets...');
           try {
@@ -179,10 +180,13 @@ export default function App() {
             setStudents(prevStudents);
             SoundFX.playErrorBuzz();
             notify(`อนุมัติไม่สำเร็จ: ${err.message}`, "error", "อนุมัติไม่สำเร็จ");
+            return;
           } finally {
             setLoadingMessage('');
           }
         }
+        SoundFX.playSuccessBeep();
+        notify(`อนุมัติคำขอเก็บตกรหัส ${studentId} เรียบร้อย`, "success");
       }
     });
   };
@@ -196,37 +200,39 @@ export default function App() {
       variant: 'primary',
       confirmText: 'บันทึกสต็อก',
       onConfirm: async () => {
-        setInitialStock(nextStock);
-        localStorage.setItem(STORAGE_KEYS.INITIAL_STOCK, JSON.stringify(nextStock));
-        notify('บันทึกสต็อกสำรองลง Google Sheets เรียบร้อย', 'success');
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังบันทึกสต็อกสำรองลง Google Sheets...');
           try {
             await GoogleSheetsService.postAction({ action: 'saveInitialStock', initialStock: nextStock, staffEmail: currentStaff?.email || '' });
           } catch (err) {
             notify(err.message, 'error', 'บันทึกสต็อกไม่สำเร็จ');
+            return;
           } finally {
             setLoadingMessage('');
           }
         }
+        setInitialStock(nextStock);
+        localStorage.setItem(STORAGE_KEYS.INITIAL_STOCK, JSON.stringify(nextStock));
+        notify('บันทึกสต็อกสำรองลง Google Sheets เรียบร้อย', 'success');
       }
     });
   };
 
   const handleUpdateSettings = async (nextSettings) => {
-    setDistributionSettings(nextSettings);
-    localStorage.setItem(STORAGE_KEYS.DISTRIBUTION_SETTINGS, JSON.stringify(nextSettings));
-    notify('บันทึกการตั้งค่ากลุ่มแจกเสื้อเรียบร้อย', 'info');
     if (GoogleSheetsService.isConfigured()) {
       setLoadingMessage('กำลังบันทึกการตั้งค่าลง Google Sheets...');
       try {
         await GoogleSheetsService.postAction({ action: 'saveSchedule', schedule: nextSettings, staffEmail: currentStaff.email });
       } catch (err) {
         notify(err.message, 'error', 'บันทึกการตั้งค่าไม่สำเร็จ');
+        return;
       } finally {
         setLoadingMessage('');
       }
     }
+    setDistributionSettings(nextSettings);
+    localStorage.setItem(STORAGE_KEYS.DISTRIBUTION_SETTINGS, JSON.stringify(nextSettings));
+    notify('บันทึกการตั้งค่ากลุ่มแจกเสื้อเรียบร้อย', 'success');
   };
 
   const handleUpsertUser = (userObj) => {
@@ -238,19 +244,20 @@ export default function App() {
       confirmText: 'ยืนยันบันทึก',
       onConfirm: async () => {
         const nextList = staffUsers.some((u) => u.email === userObj.email) ? staffUsers.map((u) => u.email === userObj.email ? userObj : u) : [...staffUsers, userObj];
-        setStaffUsers(nextList);
-        AuthService.syncUsersFromSheets(nextList);
-        notify(`อัปเดตสิทธิ์บัญชี ${userObj.email} (${userObj.role}) เรียบร้อย`, "success");
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังบันทึกสิทธิ์เจ้าหน้าที่ลง Google Sheets...');
           try {
             await GoogleSheetsService.postAction({ action: 'upsertStaffUser', ...userObj });
           } catch (err) {
             notify(err.message, 'error', 'บันทึกสิทธิ์ไม่สำเร็จ');
+            return;
           } finally {
             setLoadingMessage('');
           }
         }
+        const activeUsers = AuthService.syncUsersFromSheets(nextList);
+        setStaffUsers(activeUsers);
+        notify(`อัปเดตสิทธิ์บัญชี ${userObj.email} (${userObj.role}) เรียบร้อย`, "success");
       }
     });
   };
