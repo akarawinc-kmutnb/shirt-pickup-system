@@ -57,11 +57,16 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
           <button type="button" onClick={() => setAll(false)} className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">ปิดทั้งหมด</button>
         </div>
       </div>
-      <div className={`p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${backorderPickupEnabled ? "bg-orange-50 border-orange-200" : "bg-slate-100 border-slate-300"}`}>
+      <div className={`p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${backorderPickupEnabled ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"}`}>
         <div>
-          <p className="text-sm font-extrabold text-slate-900">การจ่ายเสื้อรอบเก็บตก</p>
-          <p className="text-xs text-slate-600 mt-0.5">
-            {backorderPickupEnabled ? "เปิดอยู่: ผู้ที่ได้รับอนุมัติสามารถรับเสื้อได้" : "ปิดอยู่: ยังไม่สามารถจ่ายเสื้อเก็บตกได้"}
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-extrabold text-slate-900">การจ่ายเสื้อรอบเก็บตก</p>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${backorderPickupEnabled ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+              {backorderPickupEnabled ? "เปิดรับอยู่" : "ปิดรับอยู่"}
+            </span>
+          </div>
+          <p className={`text-xs mt-0.5 ${backorderPickupEnabled ? "text-emerald-800" : "text-rose-800"}`}>
+            {backorderPickupEnabled ? "ผู้ที่ได้รับอนุมัติสามารถรับเสื้อได้" : "ยังไม่สามารถจ่ายเสื้อเก็บตกได้"}
           </p>
         </div>
         <button

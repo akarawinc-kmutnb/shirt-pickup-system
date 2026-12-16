@@ -20,17 +20,17 @@ export default function BackorderApprovalView({ students, isAdmin, onApproveBack
         ) : (
           <div className="divide-y divide-slate-100">
             {pendingList.map((s) => (
-              <div key={s.studentId} className="py-3 flex flex-wrap items-center justify-between gap-3">
+              <div key={s.studentId} className="py-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                 <div onClick={() => onSelectStudent(s.studentId)} className="cursor-pointer min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-extrabold text-blue-700">{s.studentId}</span>
                     <StatusBadge status={s.status} />
                   </div>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">{s.fullName}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5 break-words">{s.fullName}</p>
                   <p className="text-xs text-orange-700 font-bold">ขอรับไซส์: {s.backorderSize} {s.backorderNote ? `• ${s.backorderNote}` : ""}</p>
                 </div>
                 {isAdmin && (
-                  <button type="button" onClick={() => onApproveBackorder(s.studentId)} className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5">
+                  <button type="button" onClick={() => onApproveBackorder(s.studentId)} className="shrink-0 px-3 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
                     <ShieldCheck className="w-4 h-4" /><span>อนุมัติ</span>
                   </button>
                 )}

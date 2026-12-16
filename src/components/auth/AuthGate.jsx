@@ -57,7 +57,7 @@ export default function AuthGate({ onAuthenticated, onNotify }) {
     try {
       const normalized = regEmail.trim().toLowerCase();
       if (GoogleSheetsService.isConfigured()) {
-        await GoogleSheetsService.postAction({ action: 'upsertStaffUser', id: `staff-${Date.now()}`, name: regName.trim(), email: normalized, password: regPassword, role: 'staff' });
+        await GoogleSheetsService.postAction({ action: 'registerStaffUser', id: `staff-${Date.now()}`, name: regName.trim(), email: normalized, password: regPassword });
       }
       const staff = { id: `staff-${Date.now()}`, name: regName.trim(), email: normalized, role: 'staff' };
       AuthService.saveSession(staff, true);

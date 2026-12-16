@@ -311,7 +311,35 @@ function doPost(e) {
     // ------------------------------------------------------------------------
     // Action 5: จัดการบัญชี & สิทธิ์เจ้าหน้าที่ -> อัปเดตแท็บ staff_users
     // ------------------------------------------------------------------------
+    if (action === "registerStaffUser") {
+      const ws = ss.getSheetByName("staff_users");
+      const data = ws.getDataRange().getDisplayValues();
+      const email = String(payload.email || "").trim().toLowerCase();
+      const password = String(payload.password || "");
+      const fullDate = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss");
+
+      if (!email || !password.trim()) {
+        return jsonResponse({ status: "error", message: "กรุณากรอกอีเมลและรหัสผ่าน" });
+      }
+      if (data.slice(1).some(row => String(row[2] || "").trim().toLowerCase() === email)) {
+        return jsonResponse({ status: "duplicate", message: "อีเมลนี้มีบัญชีอยู่ในระบบแล้ว" });
+      }
+
+      ws.appendRow([
+        payload.id || ("staff-" + Date.now()),
+        payload.name || email,
+        email,
+        password,
+        "staff",
+        fullDate
+      ]);
+      return jsonResponse({ status: "success" });
+    }
+
     if (action === "upsertStaffUser") {
+      if (!isUserAdmin(ss, payload.staffEmail)) {
+        return jsonResponse({ status: "error", message: "เฉพาะ Admin เท่านั้นที่สามารถแก้ไขสิทธิ์เจ้าหน้าที่ได้" });
+      }
       const ws = ss.getSheetByName("staff_users");
       const data = ws.getDataRange().getDisplayValues();
       const email = String(payload.email || "").trim().toLowerCase();

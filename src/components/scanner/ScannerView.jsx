@@ -30,7 +30,7 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
       }
       await scannerRef.current.start(
         { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 240, height: 150 } },
+        { fps: 12, qrbox: { width: 240, height: 130 } },
         (decodedText) => {
           const cleaned = String(decodedText).trim();
           const now = Date.now();
@@ -58,6 +58,7 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div id="react-qr-reader" className={isCameraActive ? "w-full overflow-hidden rounded-2xl" : "hidden"} />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -67,7 +68,7 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
                 {cameraStatusText}
               </span>
             </div>
-            <p className="text-xs text-slate-500">กดปุ่มด้านล่างเพื่อเปิดกล้องสแกนรหัสนักศึกษา</p>
+            <p className="text-xs text-slate-500">ภาพจากกล้องจะแสดงเหนือปุ่มเมื่อเริ่มสแกน</p>
           </div>
           {!isCameraActive ? (
             <button type="button" onClick={startCamera} className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 shrink-0 transition">
@@ -79,7 +80,6 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
             </button>
           )}
         </div>
-        <div id="react-qr-reader" className={isCameraActive ? "min-h-[240px]" : "hidden"} />
       </div>
 
       <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">

@@ -243,11 +243,14 @@ export default function App() {
       variant: 'primary',
       confirmText: 'ยืนยันบันทึก',
       onConfirm: async () => {
-        const nextList = staffUsers.some((u) => u.email === userObj.email) ? staffUsers.map((u) => u.email === userObj.email ? userObj : u) : [...staffUsers, userObj];
+        const existingUser = staffUsers.find((u) => u.email === userObj.email);
+        const nextList = existingUser
+          ? staffUsers.map((u) => u.email === userObj.email ? { ...u, ...userObj, password: userObj.password || u.password } : u)
+          : [...staffUsers, userObj];
         if (GoogleSheetsService.isConfigured()) {
           setLoadingMessage('กำลังบันทึกสิทธิ์เจ้าหน้าที่ลง Google Sheets...');
           try {
-            await GoogleSheetsService.postAction({ action: 'upsertStaffUser', ...userObj });
+            await GoogleSheetsService.postAction({ action: 'upsertStaffUser', ...userObj, staffEmail: currentStaff.email });
           } catch (err) {
             notify(err.message, 'error', 'บันทึกสิทธิ์ไม่สำเร็จ');
             return;
