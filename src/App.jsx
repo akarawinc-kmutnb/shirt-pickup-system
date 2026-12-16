@@ -283,7 +283,26 @@ export default function App() {
   const selectedStudent = useMemo(() => students.find((s) => s.studentId === selectedStudentId) || null, [students, selectedStudentId]);
   const pickedCount = useMemo(() => students.filter((s) => s.status === 'picked').length, [students]);
   const pendingApprovalCount = useMemo(() => students.filter((s) => s.status === 'backorder_pending').length, [students]);
-  const closedGroupCount = useMemo(() => Object.values(distributionSettings.departments || {}).filter((v) => v === false).length + Object.values(distributionSettings.majors || {}).filter((v) => v === false).length, [distributionSettings]);
+  const closedGroupCount = useMemo(() => {
+    const departments = new Map();
+    students.forEach((student) => {
+      const dept = String(student.department || '').trim();
+      const major = String(student.major || '').trim();
+      if (!dept) return;
+      if (!departments.has(dept)) departments.set(dept, new Set());
+      if (major) departments.get(dept).add(major);
+    });
+    const departmentSettings = distributionSettings.departments || {};
+    const majorSettings = distributionSettings.majors || {};
+    let count = 0;
+    departments.forEach((majors, dept) => {
+      if (departmentSettings[dept] === false) count += 1;
+      majors.forEach((major) => {
+        if ((majorSettings[`${dept}::${major}`] ?? majorSettings[major]) === false) count += 1;
+      });
+    });
+    return count;
+  }, [students, distributionSettings]);
 
   if (!currentStaff) {
     return (

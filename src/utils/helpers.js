@@ -6,8 +6,10 @@ export function getCurrentThaiTime() {
 export function checkGroupAllowedToday(student, settings) {
   const depts = settings?.departments || {};
   const majors = settings?.majors || {};
-  const deptAllowed = depts[student.department] !== false;
-  const majorAllowed = majors[student.major] !== false;
+  const department = String(student.department || '').trim();
+  const major = String(student.major || '').trim();
+  const deptAllowed = depts[department] !== false;
+  const majorAllowed = (majors[`${department}::${major}`] ?? majors[major]) !== false;
   if (!deptAllowed && !majorAllowed) {
     return { allowed: false, reason: `ภาควิชา "${student.department}" และสาขาวิชา "${student.major}" ถูกปิดการจ่ายเสื้อประจำวัน` };
   }
