@@ -10,8 +10,10 @@ export default function StaffHeader({ staff, activeView, onSwitchView, onLogout,
     { id: 'dashboard', label: 'สรุปยอด & สต็อก', icon: BarChart3, badge: `${pickedCount}/${totalCount}` },
     { id: 'deptSummary', label: 'สรุปไซส์รายภาค/สาขา', icon: PieChart },
     { id: 'approvals', label: 'อนุมัติเก็บตก', icon: CheckSquare, badge: pendingApprovalCount > 0 ? `${pendingApprovalCount}` : null, badgeAlert: true },
-    { id: 'settings', label: 'ตั้งค่ากลุ่มแจก', icon: Sliders, badge: closedGroupCount > 0 ? `ปิด ${closedGroupCount}` : null },
-    ...(isAdmin ? [{ id: 'users', label: 'จัดการสิทธิ์เจ้าหน้าที่', icon: ShieldCheck }] : [])
+    ...(isAdmin ? [
+      { id: 'settings', label: 'ตั้งค่ากลุ่มแจก', icon: Sliders, badge: closedGroupCount > 0 ? `ปิด ${closedGroupCount}` : null },
+      { id: 'users', label: 'จัดการสิทธิ์เจ้าหน้าที่', icon: ShieldCheck }
+    ] : [])
   ];
 
   const handleSelectNav = (id) => {

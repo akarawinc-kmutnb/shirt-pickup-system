@@ -284,7 +284,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 pb-10">
       <ToastBanner toasts={toasts} />
-      <ConfirmModal modal={confirmModal} onClose={() => setConfirmModal(null)} />
+      <ConfirmModal modal={loadingMessage && confirmModal?.alertOnly ? null : confirmModal} onClose={() => setConfirmModal(null)} />
       {loadingMessage && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
           <div className="bg-white rounded-3xl px-6 py-5 shadow-2xl border border-slate-200 flex flex-col items-center gap-3 max-w-xs w-full text-center">
@@ -314,7 +314,7 @@ export default function App() {
           {activeView === 'dashboard' && <DashboardView students={students} initialStock={initialStock} isAdmin={currentStaff.role === 'admin'} onSaveInitialStock={handleSaveInitialStock} onSelectStudent={setSelectedStudentId} />}
           {activeView === 'deptSummary' && <DepartmentSummaryView students={students} />}
           {activeView === 'approvals' && <BackorderApprovalView students={students} isAdmin={currentStaff.role === 'admin'} onApproveBackorder={handleApproveBackorder} onSelectStudent={setSelectedStudentId} />}
-          {activeView === 'settings' && <DailySettingsView students={students} settings={distributionSettings} onUpdateSettings={handleUpdateSettings} onOpenConfirm={openConfirm} />}
+          {activeView === 'settings' && currentStaff.role === 'admin' && <DailySettingsView students={students} settings={distributionSettings} onUpdateSettings={handleUpdateSettings} onOpenConfirm={openConfirm} />}
           {activeView === 'users' && currentStaff.role === 'admin' && <StaffManagementView staffUsers={staffUsers} onUpsertUser={handleUpsertUser} />}
         </main>
       </div>

@@ -16,9 +16,12 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
   const stats = useMemo(() => {
     const total = students.length;
     const picked = students.filter((s) => s.status === 'picked').length;
-    const backorder = students.filter((s) => s.status === 'backorder' || s.status === 'backorder_pending').length;
-    const pending = total - picked;
-    return { total, picked, pending, backorder };
+    const regularPending = students.filter((s) => s.status === 'pending').length;
+    const backorderPending = students.filter((s) => s.status === 'backorder_pending').length;
+    const backorderApproved = students.filter((s) => s.status === 'backorder').length;
+    const other = total - picked - regularPending - backorderPending - backorderApproved;
+    const pickupRate = total === 0 ? 0 : Math.round((picked / total) * 100);
+    return { total, picked, regularPending, backorderPending, backorderApproved, other, pickupRate };
   }, [students]);
 
   const sizeBreakdown = useMemo(() => {
@@ -67,11 +70,35 @@ export default function DashboardView({ students, initialStock, isAdmin, onSaveI
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200"><p className="text-[11px] text-slate-500 font-bold">นักศึกษาทั้งหมด</p><p className="text-2xl font-extrabold text-slate-900 mt-1">{stats.total}</p></div>
-        <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200"><p className="text-[11px] text-emerald-700 font-bold">รับเสื้อแล้ว</p><p className="text-2xl font-extrabold text-emerald-800 mt-1">{stats.picked}</p></div>
-        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200"><p className="text-[11px] text-amber-700 font-bold">ยังไม่รับเสื้อ</p><p className="text-2xl font-extrabold text-amber-800 mt-1">{stats.pending}</p></div>
-        <div className="bg-orange-50 p-4 rounded-2xl border border-orange-200"><p className="text-[11px] text-orange-700 font-bold">รอบเก็บตก</p><p className="text-2xl font-extrabold text-orange-800 mt-1">{stats.backorder}</p></div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200">
+          <p className="text-[11px] text-slate-500 font-bold">นักศึกษาทั้งหมด</p>
+          <p className="text-2xl font-extrabold text-slate-900 mt-1">{stats.total}</p>
+          <p className="text-[10px] text-slate-500 mt-1">ยังไม่รับรวม {stats.total - stats.picked} คน</p>
+        </div>
+        <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+          <p className="text-[11px] text-emerald-700 font-bold">รับเสื้อแล้ว</p>
+          <p className="text-2xl font-extrabold text-emerald-800 mt-1">{stats.picked}</p>
+          <p className="text-[10px] text-emerald-700 mt-1">{stats.pickupRate}% ของนักศึกษาทั้งหมด</p>
+        </div>
+        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+          <p className="text-[11px] text-amber-700 font-bold">รอรับตามรอบปกติ</p>
+          <p className="text-2xl font-extrabold text-amber-800 mt-1">{stats.regularPending}</p>
+        </div>
+        <div className="bg-purple-50 p-4 rounded-2xl border border-purple-200">
+          <p className="text-[11px] text-purple-700 font-bold">เก็บตก: รออนุมัติ</p>
+          <p className="text-2xl font-extrabold text-purple-800 mt-1">{stats.backorderPending}</p>
+        </div>
+        <div className="bg-orange-50 p-4 rounded-2xl border border-orange-200">
+          <p className="text-[11px] text-orange-700 font-bold">เก็บตก: อนุมัติแล้ว รอรับ</p>
+          <p className="text-2xl font-extrabold text-orange-800 mt-1">{stats.backorderApproved}</p>
+        </div>
+        {stats.other > 0 && (
+          <div className="bg-slate-100 p-4 rounded-2xl border border-slate-300">
+            <p className="text-[11px] text-slate-600 font-bold">สถานะอื่น / ไม่ระบุ</p>
+            <p className="text-2xl font-extrabold text-slate-800 mt-1">{stats.other}</p>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">

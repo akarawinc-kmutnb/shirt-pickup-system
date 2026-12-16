@@ -93,7 +93,8 @@ export default function StudentResultModal({ student, students = [], initialStoc
 
   const groupCheck = checkGroupAllowedToday(student, distributionSettings);
   const isGroupBlocked = !groupCheck.allowed && !isOverrideUnlocked && student.status !== 'picked';
-  const canShowPickup = student.status !== 'picked' && (!isUnspecified || isBackorderApproved) && !isGroupBlocked && student.status !== 'backorder_pending';
+  const isBackorderPickupDisabled = isBackorderApproved && distributionSettings?.backorderPickupEnabled === false;
+  const canShowPickup = student.status !== 'picked' && (!isUnspecified || isBackorderApproved) && !isGroupBlocked && student.status !== 'backorder_pending' && !isBackorderPickupDisabled;
   const canRegisterBackorder = student.status === 'pending' && isUnspecified;
 
   const handleConfirmClick = () => {
@@ -166,6 +167,13 @@ export default function StudentResultModal({ student, students = [], initialStoc
                   <ShieldCheck className="w-4 h-4" /><span>อนุมัติคำขอเก็บตกทันที (Admin)</span>
                 </button>
               )}
+            </div>
+          )}
+
+          {isBackorderPickupDisabled && (
+            <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 text-xs text-orange-900">
+              <p className="font-bold">ปิดการจ่ายเสื้อรอบเก็บตกชั่วคราว</p>
+              <p className="mt-0.5">ยังไม่สามารถบันทึกการรับเสื้อได้ในขณะนี้</p>
             </div>
           )}
 

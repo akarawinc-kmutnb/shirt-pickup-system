@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 
 export default function DailySettingsView({ students, settings, onUpdateSettings, onOpenConfirm }) {
+  const backorderPickupEnabled = settings.backorderPickupEnabled !== false;
+
   const hierarchy = useMemo(() => {
     const map = {};
     students.forEach((s) => {
@@ -54,6 +56,22 @@ export default function DailySettingsView({ students, settings, onUpdateSettings
           <button type="button" onClick={() => setAll(true)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">เปิดทั้งหมด</button>
           <button type="button" onClick={() => setAll(false)} className="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">ปิดทั้งหมด</button>
         </div>
+      </div>
+      <div className={`p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${backorderPickupEnabled ? "bg-orange-50 border-orange-200" : "bg-slate-100 border-slate-300"}`}>
+        <div>
+          <p className="text-sm font-extrabold text-slate-900">การจ่ายเสื้อรอบเก็บตก</p>
+          <p className="text-xs text-slate-600 mt-0.5">
+            {backorderPickupEnabled ? "เปิดอยู่: ผู้ที่ได้รับอนุมัติสามารถรับเสื้อได้" : "ปิดอยู่: ยังไม่สามารถจ่ายเสื้อเก็บตกได้"}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-pressed={backorderPickupEnabled}
+          onClick={() => onUpdateSettings({ ...settings, backorderPickupEnabled: !backorderPickupEnabled })}
+          className={`px-4 py-2 rounded-xl text-xs font-bold text-white ${backorderPickupEnabled ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"}`}
+        >
+          {backorderPickupEnabled ? "ปิดรอบเก็บตก" : "เปิดรอบเก็บตก"}
+        </button>
       </div>
       <div className="space-y-3">
         {hierarchy.map(({ dept, majors }) => {

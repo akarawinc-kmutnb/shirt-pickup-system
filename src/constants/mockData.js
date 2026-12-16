@@ -14,9 +14,6 @@ export const DEFAULT_INITIAL_STOCK = {
   '2XL': 12, '3XL': 8, '4XL': 5, '5XL': 3, 'พิเศษ': 4
 };
 
-export const DEFAULT_STAFF_USERS = [
-  { id: 'admin-001', name: 'ดร.สมศักดิ์ ผู้ดูแลระบบ (Admin)', email: 'admin@university.ac.th', password: '123456', role: 'admin' },
-  { id: 'staff-001', name: 'อ.สมชาย ใจดี (เจ้าหน้าที่ทะเบียน)', email: 'staff@university.ac.th', password: '123456', role: 'staff' }
-];
+export const DEFAULT_STAFF_USERS = [];
 
 export const DEFAULT_STUDENTS = [];
