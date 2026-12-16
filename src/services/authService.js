@@ -1,7 +1,6 @@
 import { STORAGE_KEYS, DEFAULT_STAFF_USERS } from '../constants/mockData';
 
 const isDemoUser = (user) =>
-  ['admin-001', 'staff-001'].includes(String(user?.id || '')) ||
   ['admin@university.ac.th', 'staff@university.ac.th'].includes(String(user?.email || '').trim().toLowerCase());
 
 export const AuthService = {

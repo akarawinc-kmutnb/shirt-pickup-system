@@ -72,15 +72,13 @@ function removeDemoStaffUsers() {
   const ws = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("staff_users");
   if (!ws || ws.getLastRow() < 2) return 0;
 
-  const demoIds = new Set(["admin-001", "staff-001"]);
   const demoEmails = new Set(["admin@university.ac.th", "staff@university.ac.th"]);
   const rows = ws.getDataRange().getDisplayValues();
   let removed = 0;
 
   for (let i = rows.length - 1; i >= 1; i--) {
-    const id = String(rows[i][0] || "").trim();
     const email = String(rows[i][2] || "").trim().toLowerCase();
-    if (demoIds.has(id) || demoEmails.has(email)) {
+    if (demoEmails.has(email)) {
       ws.deleteRow(i + 1);
       removed++;
     }
