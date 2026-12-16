@@ -1,0 +1,19 @@
+{
+  "name": "ระบบรับเสื้อโครงการอบรมจริยธรรม | มจพ.",
+  "short_name": "ระบบรับเสื้อ",
+  "description": "ระบบสแกนและจัดการการรับเสื้อสำหรับเจ้าหน้าที่",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0f172a",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "./icons/Icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
