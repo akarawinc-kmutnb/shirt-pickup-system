@@ -72,8 +72,28 @@ export default function ScannerView({ students, onScanCode, onSelectStudent, onN
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return students.slice(0, 12);
-    return students.filter((s) => s.studentId.toLowerCase().includes(q) || s.fullName.toLowerCase().includes(q)).slice(0, 20);
+    if (q) {
+      return students.filter((s) => s.studentId.toLowerCase().includes(q) || s.fullName.toLowerCase().includes(q)).slice(0, 20);
+    }
+
+    const getPickupTime = (updatedAt) => {
+      const value = String(updatedAt || '').trim();
+      const dateTime = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+      if (dateTime) {
+        return new Date(+dateTime[3], +dateTime[2] - 1, +dateTime[1], +dateTime[4], +dateTime[5]).getTime();
+      }
+
+      const time = value.match(/^(\d{1,2}):(\d{2})/);
+      return time ? +time[1] * 60 + +time[2] : Number.NEGATIVE_INFINITY;
+    };
+
+    return [...students]
+      .sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'picked' ? -1 : 1;
+        if (a.status !== 'picked') return 0;
+        return getPickupTime(b.updatedAt) - getPickupTime(a.updatedAt);
+      })
+      .slice(0, 12);
   }, [students, searchQuery]);
 
   return (
